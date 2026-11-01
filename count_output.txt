@@ -1,0 +1,23 @@
+[70454, 7829, 4121] total: 82404
+                                 0          1          2
+ontology                        MF         BP         CC
+terms_raw_in_data             6616      16858       2651
+terms_propagated_in_data      6954      19826       2833
+terms_kept                     743       4248        610
+train_proteins               49575      51233      51547
+train_pairs_raw             109891     214403     134901
+train_pairs_model           359975    2014786     649301
+valid_proteins                5498       5705       5756
+valid_pairs_raw              12168      23960      14811
+valid_pairs_model            39982     224594      72481
+test_proteins                 2928       3020       2989
+test_pairs_raw                6393      12442       8058
+test_pairs_model             21229     116652      39167
+train_pairs_per_protein    7.26122  39.325942  12.596291
+train_pos_per_term_median    120.0      115.0      154.5
+train_pos_per_term_min          39         36         40
+
+Cross-check against notebook (pairs summed over the three splits):
+MF | raw pairs: 128452 vs 128452 | raw unique terms: 6616 vs 6616
+BP | raw pairs: 250805 vs 250805 | raw unique terms: 16858 vs 16858
+CC | raw pairs: 157770 vs 157770 | raw unique terms: 2651 vs 2651

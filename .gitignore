@@ -1,0 +1,13 @@
+anc2vec_repo/
+data/
+runs/
+pilot/
+*.h5
+*.pkl
+*.npy
+*.dmnd
+*.fa
+*.fasta
+nohup.out
+__pycache__/
+.idea/

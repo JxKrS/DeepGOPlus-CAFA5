@@ -1,0 +1,5 @@
+Length of test set: 4121
+threshold: 0.19
+Smin: 40.156
+Fmax: 0.505
+AUPR: 0.459

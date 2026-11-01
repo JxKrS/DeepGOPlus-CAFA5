@@ -1,0 +1,4 @@
+ontology,terms_raw_in_data,terms_propagated_in_data,terms_kept,train_proteins,train_pairs_raw,train_pairs_model,valid_proteins,valid_pairs_raw,valid_pairs_model,test_proteins,test_pairs_raw,test_pairs_model,train_pairs_per_protein,train_pos_per_term_median,train_pos_per_term_min
+MF,6616,6954,743,49575,109891,359975,5498,12168,39982,2928,6393,21229,7.261220373171962,120.0,39
+BP,16858,19826,4248,51233,214403,2014786,5705,23960,224594,3020,12442,116652,39.3259422637753,115.0,36
+CC,2651,2833,610,51547,134901,649301,5756,14811,72481,2989,8058,39167,12.596290763768987,154.5,40
