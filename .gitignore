@@ -11,3 +11,8 @@ pilot/
 nohup.out
 __pycache__/
 .idea/
+*:Zone.Identifier
+encode.log
+overnight/
+backup_before_*/
+*.before_recipe.py

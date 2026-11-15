@@ -1,0 +1,6 @@
+Length of test set: 1673
+alpha (bp) = 0.74  from metadata/alphas_validation_anc2vec_norm_prior.json
+threshold: 0.14
+Smin: 27.595
+Fmax: 0.389
+AUPR: 0.303

@@ -1,0 +1,1031 @@
+Evaluating random_norm_prior  mp=2000  dry_run=0  2026-11-15 01:32:17
+
+=== [01:32:17] 1. alpha tuning on validation (one ontology at a time)
++ python find_alphas.py -o mf -trdf data/train_part.pkl -tsdf data/valid_predictions_random_norm_prior.pkl -dsf data/valid_diamond.res -mf metadata/alphas_start.json -omf metadata/alphas_validation_random_norm_prior.json -mp 2000
+Length of test set: 14225
+Proteins used for tuning: 2000
+INFO:alpha=0.45 threshold 1/100, 31s elapsed
+INFO:alpha=0.46 threshold 1/100, 30s elapsed
+INFO:alpha=0.45 threshold 11/100, 47s elapsed
+INFO:alpha=0.46 threshold 11/100, 47s elapsed
+INFO:alpha=0.45 threshold 21/100, 54s elapsed
+INFO:alpha=0.46 threshold 21/100, 53s elapsed
+INFO:alpha=0.45 threshold 31/100, 62s elapsed
+INFO:alpha=0.46 threshold 31/100, 62s elapsed
+INFO:alpha=0.45 threshold 41/100, 67s elapsed
+INFO:alpha=0.46 threshold 41/100, 67s elapsed
+INFO:alpha=0.45 threshold 51/100, 72s elapsed
+INFO:alpha=0.46 threshold 51/100, 72s elapsed
+INFO:alpha=0.45 threshold 61/100, 78s elapsed
+INFO:alpha=0.46 threshold 61/100, 77s elapsed
+INFO:alpha=0.45 threshold 71/100, 83s elapsed
+INFO:alpha=0.46 threshold 71/100, 83s elapsed
+INFO:alpha=0.45 threshold 81/100, 88s elapsed
+INFO:alpha=0.46 threshold 81/100, 88s elapsed
+INFO:alpha=0.45 threshold 91/100, 95s elapsed
+INFO:alpha=0.46 threshold 91/100, 95s elapsed
+INFO:DONE alpha=0.45 fmax=0.720 smin=0.526 took 101s
+INFO:DONE alpha=0.46 fmax=0.721 smin=0.524 took 101s
+INFO:alpha=0.47 threshold 1/100, 32s elapsed
+INFO:alpha=0.48 threshold 1/100, 31s elapsed
+INFO:alpha=0.47 threshold 11/100, 48s elapsed
+INFO:alpha=0.48 threshold 11/100, 48s elapsed
+INFO:alpha=0.47 threshold 21/100, 55s elapsed
+INFO:alpha=0.48 threshold 21/100, 55s elapsed
+INFO:alpha=0.47 threshold 31/100, 63s elapsed
+INFO:alpha=0.48 threshold 31/100, 63s elapsed
+INFO:alpha=0.47 threshold 41/100, 69s elapsed
+INFO:alpha=0.48 threshold 41/100, 69s elapsed
+INFO:alpha=0.47 threshold 51/100, 75s elapsed
+INFO:alpha=0.48 threshold 51/100, 76s elapsed
+INFO:alpha=0.47 threshold 61/100, 82s elapsed
+INFO:alpha=0.48 threshold 61/100, 82s elapsed
+INFO:alpha=0.47 threshold 71/100, 88s elapsed
+INFO:alpha=0.48 threshold 71/100, 88s elapsed
+INFO:alpha=0.47 threshold 81/100, 96s elapsed
+INFO:alpha=0.48 threshold 81/100, 96s elapsed
+INFO:alpha=0.47 threshold 91/100, 101s elapsed
+INFO:alpha=0.48 threshold 91/100, 101s elapsed
+INFO:DONE alpha=0.47 fmax=0.720 smin=0.524 took 106s
+INFO:DONE alpha=0.48 fmax=0.721 smin=0.523 took 106s
+INFO:alpha=0.49 threshold 1/100, 32s elapsed
+INFO:alpha=0.5 threshold 1/100, 32s elapsed
+INFO:alpha=0.49 threshold 11/100, 50s elapsed
+INFO:alpha=0.5 threshold 11/100, 52s elapsed
+INFO:alpha=0.49 threshold 21/100, 60s elapsed
+INFO:alpha=0.5 threshold 21/100, 60s elapsed
+INFO:alpha=0.49 threshold 31/100, 69s elapsed
+INFO:alpha=0.5 threshold 31/100, 71s elapsed
+INFO:alpha=0.49 threshold 41/100, 80s elapsed
+INFO:alpha=0.5 threshold 41/100, 81s elapsed
+INFO:alpha=0.49 threshold 51/100, 89s elapsed
+INFO:alpha=0.5 threshold 51/100, 89s elapsed
+INFO:alpha=0.49 threshold 61/100, 95s elapsed
+INFO:alpha=0.5 threshold 61/100, 95s elapsed
+INFO:alpha=0.49 threshold 71/100, 100s elapsed
+INFO:alpha=0.5 threshold 71/100, 100s elapsed
+INFO:alpha=0.49 threshold 81/100, 107s elapsed
+INFO:alpha=0.5 threshold 81/100, 107s elapsed
+INFO:alpha=0.49 threshold 91/100, 112s elapsed
+INFO:alpha=0.5 threshold 91/100, 112s elapsed
+INFO:DONE alpha=0.49 fmax=0.721 smin=0.522 took 118s
+INFO:DONE alpha=0.5 fmax=0.722 smin=0.522 took 120s
+INFO:alpha=0.51 threshold 1/100, 45s elapsed
+INFO:alpha=0.52 threshold 1/100, 46s elapsed
+INFO:alpha=0.51 threshold 11/100, 75s elapsed
+INFO:alpha=0.52 threshold 11/100, 77s elapsed
+INFO:alpha=0.51 threshold 21/100, 88s elapsed
+INFO:alpha=0.52 threshold 21/100, 91s elapsed
+INFO:alpha=0.51 threshold 31/100, 100s elapsed
+INFO:alpha=0.52 threshold 31/100, 104s elapsed
+INFO:alpha=0.51 threshold 41/100, 111s elapsed
+INFO:alpha=0.52 threshold 41/100, 114s elapsed
+INFO:alpha=0.51 threshold 51/100, 121s elapsed
+INFO:alpha=0.52 threshold 51/100, 124s elapsed
+INFO:alpha=0.51 threshold 61/100, 130s elapsed
+INFO:alpha=0.52 threshold 61/100, 135s elapsed
+INFO:alpha=0.51 threshold 71/100, 140s elapsed
+INFO:alpha=0.52 threshold 71/100, 144s elapsed
+INFO:alpha=0.51 threshold 81/100, 149s elapsed
+INFO:alpha=0.52 threshold 81/100, 153s elapsed
+INFO:alpha=0.51 threshold 91/100, 158s elapsed
+INFO:alpha=0.52 threshold 91/100, 162s elapsed
+INFO:DONE alpha=0.51 fmax=0.722 smin=0.522 took 167s
+INFO:DONE alpha=0.52 fmax=0.723 smin=0.520 took 172s
+INFO:alpha=0.53 threshold 1/100, 48s elapsed
+INFO:alpha=0.54 threshold 1/100, 46s elapsed
+INFO:alpha=0.53 threshold 11/100, 75s elapsed
+INFO:alpha=0.54 threshold 11/100, 73s elapsed
+INFO:alpha=0.53 threshold 21/100, 84s elapsed
+INFO:alpha=0.54 threshold 21/100, 83s elapsed
+INFO:alpha=0.53 threshold 31/100, 92s elapsed
+INFO:alpha=0.54 threshold 31/100, 93s elapsed
+INFO:alpha=0.53 threshold 41/100, 103s elapsed
+INFO:alpha=0.54 threshold 41/100, 102s elapsed
+INFO:alpha=0.53 threshold 51/100, 111s elapsed
+INFO:alpha=0.54 threshold 51/100, 110s elapsed
+INFO:alpha=0.53 threshold 61/100, 118s elapsed
+INFO:alpha=0.54 threshold 61/100, 117s elapsed
+INFO:alpha=0.53 threshold 71/100, 125s elapsed
+INFO:alpha=0.54 threshold 71/100, 123s elapsed
+INFO:alpha=0.53 threshold 81/100, 131s elapsed
+INFO:alpha=0.54 threshold 81/100, 131s elapsed
+INFO:alpha=0.53 threshold 91/100, 139s elapsed
+INFO:alpha=0.54 threshold 91/100, 138s elapsed
+INFO:DONE alpha=0.53 fmax=0.723 smin=0.519 took 146s
+INFO:DONE alpha=0.54 fmax=0.722 smin=0.519 took 144s
+INFO:alpha=0.55 threshold 1/100, 48s elapsed
+INFO:alpha=0.56 threshold 1/100, 50s elapsed
+INFO:alpha=0.55 threshold 11/100, 76s elapsed
+INFO:alpha=0.56 threshold 11/100, 76s elapsed
+INFO:alpha=0.55 threshold 21/100, 87s elapsed
+INFO:alpha=0.56 threshold 21/100, 87s elapsed
+INFO:alpha=0.55 threshold 31/100, 95s elapsed
+INFO:alpha=0.56 threshold 31/100, 95s elapsed
+INFO:alpha=0.55 threshold 41/100, 103s elapsed
+INFO:alpha=0.56 threshold 41/100, 102s elapsed
+INFO:alpha=0.55 threshold 51/100, 110s elapsed
+INFO:alpha=0.56 threshold 51/100, 111s elapsed
+INFO:alpha=0.55 threshold 61/100, 119s elapsed
+INFO:alpha=0.56 threshold 61/100, 121s elapsed
+INFO:alpha=0.55 threshold 71/100, 128s elapsed
+INFO:alpha=0.56 threshold 71/100, 128s elapsed
+INFO:alpha=0.55 threshold 81/100, 135s elapsed
+INFO:alpha=0.56 threshold 81/100, 135s elapsed
+INFO:alpha=0.55 threshold 91/100, 142s elapsed
+INFO:alpha=0.56 threshold 91/100, 143s elapsed
+INFO:DONE alpha=0.55 fmax=0.724 smin=0.519 took 149s
+INFO:DONE alpha=0.56 fmax=0.723 smin=0.518 took 152s
+INFO:alpha=0.57 threshold 1/100, 43s elapsed
+INFO:alpha=0.58 threshold 1/100, 40s elapsed
+INFO:alpha=0.57 threshold 11/100, 67s elapsed
+INFO:alpha=0.58 threshold 11/100, 66s elapsed
+INFO:alpha=0.57 threshold 21/100, 78s elapsed
+INFO:alpha=0.58 threshold 21/100, 75s elapsed
+INFO:alpha=0.57 threshold 31/100, 86s elapsed
+INFO:alpha=0.58 threshold 31/100, 83s elapsed
+INFO:alpha=0.57 threshold 41/100, 93s elapsed
+INFO:alpha=0.58 threshold 41/100, 90s elapsed
+INFO:alpha=0.57 threshold 51/100, 100s elapsed
+INFO:alpha=0.58 threshold 51/100, 99s elapsed
+INFO:alpha=0.57 threshold 61/100, 109s elapsed
+INFO:alpha=0.58 threshold 61/100, 106s elapsed
+INFO:alpha=0.57 threshold 71/100, 116s elapsed
+INFO:alpha=0.58 threshold 71/100, 113s elapsed
+INFO:alpha=0.57 threshold 81/100, 122s elapsed
+INFO:alpha=0.58 threshold 81/100, 120s elapsed
+INFO:alpha=0.57 threshold 91/100, 129s elapsed
+INFO:DONE alpha=0.57 fmax=0.723 smin=0.517 took 136s
+INFO:alpha=0.58 threshold 91/100, 126s elapsed
+INFO:DONE alpha=0.58 fmax=0.722 smin=0.516 took 135s
+INFO:alpha=0.59 threshold 1/100, 42s elapsed
+INFO:alpha=0.6 threshold 1/100, 40s elapsed
+INFO:alpha=0.59 threshold 11/100, 65s elapsed
+INFO:alpha=0.6 threshold 11/100, 65s elapsed
+INFO:alpha=0.59 threshold 21/100, 77s elapsed
+INFO:alpha=0.6 threshold 21/100, 75s elapsed
+INFO:alpha=0.59 threshold 31/100, 85s elapsed
+INFO:alpha=0.6 threshold 31/100, 84s elapsed
+INFO:alpha=0.59 threshold 41/100, 93s elapsed
+INFO:alpha=0.6 threshold 41/100, 91s elapsed
+INFO:alpha=0.59 threshold 51/100, 100s elapsed
+INFO:alpha=0.6 threshold 51/100, 100s elapsed
+INFO:alpha=0.59 threshold 61/100, 109s elapsed
+INFO:alpha=0.6 threshold 61/100, 107s elapsed
+INFO:alpha=0.59 threshold 71/100, 116s elapsed
+INFO:alpha=0.6 threshold 71/100, 114s elapsed
+INFO:alpha=0.59 threshold 81/100, 123s elapsed
+INFO:alpha=0.6 threshold 81/100, 121s elapsed
+INFO:alpha=0.59 threshold 91/100, 130s elapsed
+INFO:alpha=0.6 threshold 91/100, 128s elapsed
+INFO:DONE alpha=0.59 fmax=0.722 smin=0.517 took 137s
+INFO:DONE alpha=0.6 fmax=0.722 smin=0.515 took 137s
+INFO:alpha=0.61 threshold 1/100, 45s elapsed
+INFO:alpha=0.62 threshold 1/100, 42s elapsed
+INFO:alpha=0.61 threshold 11/100, 68s elapsed
+INFO:alpha=0.62 threshold 11/100, 67s elapsed
+INFO:alpha=0.61 threshold 21/100, 79s elapsed
+INFO:alpha=0.62 threshold 21/100, 77s elapsed
+INFO:alpha=0.61 threshold 31/100, 87s elapsed
+INFO:alpha=0.62 threshold 31/100, 85s elapsed
+INFO:alpha=0.61 threshold 41/100, 94s elapsed
+INFO:alpha=0.62 threshold 41/100, 92s elapsed
+INFO:alpha=0.61 threshold 51/100, 101s elapsed
+INFO:alpha=0.62 threshold 51/100, 101s elapsed
+INFO:alpha=0.61 threshold 61/100, 110s elapsed
+INFO:alpha=0.61 threshold 71/100, 116s elapsed
+INFO:alpha=0.62 threshold 61/100, 108s elapsed
+INFO:alpha=0.61 threshold 81/100, 123s elapsed
+INFO:alpha=0.62 threshold 71/100, 114s elapsed
+INFO:alpha=0.61 threshold 91/100, 129s elapsed
+INFO:alpha=0.62 threshold 81/100, 121s elapsed
+INFO:DONE alpha=0.61 fmax=0.723 smin=0.514 took 135s
+INFO:alpha=0.62 threshold 91/100, 127s elapsed
+INFO:DONE alpha=0.62 fmax=0.722 smin=0.515 took 135s
+INFO:alpha=0.63 threshold 1/100, 41s elapsed
+INFO:alpha=0.64 threshold 1/100, 41s elapsed
+INFO:alpha=0.63 threshold 11/100, 68s elapsed
+INFO:alpha=0.64 threshold 11/100, 69s elapsed
+INFO:alpha=0.63 threshold 21/100, 79s elapsed
+INFO:alpha=0.64 threshold 21/100, 79s elapsed
+INFO:alpha=0.63 threshold 31/100, 88s elapsed
+INFO:alpha=0.63 threshold 41/100, 95s elapsed
+INFO:alpha=0.64 threshold 31/100, 87s elapsed
+INFO:alpha=0.63 threshold 51/100, 106s elapsed
+INFO:alpha=0.64 threshold 41/100, 98s elapsed
+INFO:alpha=0.63 threshold 61/100, 114s elapsed
+INFO:alpha=0.64 threshold 51/100, 106s elapsed
+INFO:alpha=0.63 threshold 71/100, 121s elapsed
+INFO:alpha=0.64 threshold 61/100, 113s elapsed
+INFO:alpha=0.63 threshold 81/100, 127s elapsed
+INFO:alpha=0.64 threshold 71/100, 120s elapsed
+INFO:alpha=0.63 threshold 91/100, 134s elapsed
+INFO:alpha=0.64 threshold 81/100, 127s elapsed
+INFO:DONE alpha=0.63 fmax=0.723 smin=0.515 took 143s
+INFO:alpha=0.64 threshold 91/100, 137s elapsed
+INFO:DONE alpha=0.64 fmax=0.720 smin=0.514 took 145s
+INFO:alpha=0.65 threshold 1/100, 44s elapsed
+INFO:alpha=0.66 threshold 1/100, 40s elapsed
+INFO:alpha=0.65 threshold 11/100, 68s elapsed
+INFO:alpha=0.66 threshold 11/100, 63s elapsed
+INFO:alpha=0.65 threshold 21/100, 75s elapsed
+INFO:alpha=0.65 threshold 31/100, 81s elapsed
+INFO:alpha=0.66 threshold 21/100, 71s elapsed
+INFO:alpha=0.65 threshold 41/100, 87s elapsed
+INFO:alpha=0.66 threshold 31/100, 77s elapsed
+INFO:alpha=0.65 threshold 51/100, 93s elapsed
+INFO:alpha=0.66 threshold 41/100, 83s elapsed
+INFO:alpha=0.65 threshold 61/100, 100s elapsed
+INFO:alpha=0.66 threshold 51/100, 90s elapsed
+INFO:alpha=0.65 threshold 71/100, 105s elapsed
+INFO:alpha=0.66 threshold 61/100, 96s elapsed
+INFO:alpha=0.65 threshold 81/100, 110s elapsed
+INFO:alpha=0.66 threshold 71/100, 101s elapsed
+INFO:alpha=0.65 threshold 91/100, 116s elapsed
+INFO:alpha=0.66 threshold 81/100, 106s elapsed
+INFO:DONE alpha=0.65 fmax=0.720 smin=0.513 took 120s
+INFO:alpha=0.66 threshold 91/100, 111s elapsed
+INFO:DONE alpha=0.66 fmax=0.719 smin=0.513 took 116s
+INFO:alpha=0.67 threshold 1/100, 30s elapsed
+INFO:alpha=0.68 threshold 1/100, 28s elapsed
+INFO:alpha=0.67 threshold 11/100, 48s elapsed
+INFO:alpha=0.68 threshold 11/100, 46s elapsed
+INFO:alpha=0.67 threshold 21/100, 55s elapsed
+INFO:alpha=0.67 threshold 31/100, 60s elapsed
+INFO:alpha=0.68 threshold 21/100, 53s elapsed
+INFO:alpha=0.67 threshold 41/100, 66s elapsed
+INFO:alpha=0.68 threshold 31/100, 59s elapsed
+INFO:alpha=0.67 threshold 51/100, 71s elapsed
+INFO:alpha=0.68 threshold 41/100, 64s elapsed
+INFO:alpha=0.67 threshold 61/100, 78s elapsed
+INFO:alpha=0.68 threshold 51/100, 71s elapsed
+INFO:alpha=0.67 threshold 71/100, 83s elapsed
+INFO:alpha=0.68 threshold 61/100, 76s elapsed
+INFO:alpha=0.67 threshold 81/100, 91s elapsed
+INFO:alpha=0.68 threshold 71/100, 85s elapsed
+INFO:alpha=0.67 threshold 91/100, 97s elapsed
+INFO:alpha=0.68 threshold 81/100, 91s elapsed
+INFO:DONE alpha=0.67 fmax=0.717 smin=0.514 took 102s
+INFO:alpha=0.68 threshold 91/100, 96s elapsed
+INFO:DONE alpha=0.68 fmax=0.717 smin=0.513 took 102s
+INFO:alpha=0.69 threshold 1/100, 30s elapsed
+INFO:alpha=0.7 threshold 1/100, 29s elapsed
+INFO:alpha=0.69 threshold 11/100, 55s elapsed
+INFO:alpha=0.7 threshold 11/100, 54s elapsed
+INFO:alpha=0.69 threshold 21/100, 62s elapsed
+INFO:alpha=0.69 threshold 31/100, 67s elapsed
+INFO:alpha=0.7 threshold 21/100, 60s elapsed
+INFO:alpha=0.69 threshold 41/100, 74s elapsed
+INFO:alpha=0.7 threshold 31/100, 68s elapsed
+INFO:alpha=0.69 threshold 51/100, 80s elapsed
+INFO:alpha=0.7 threshold 41/100, 73s elapsed
+INFO:alpha=0.69 threshold 61/100, 85s elapsed
+INFO:alpha=0.7 threshold 51/100, 79s elapsed
+INFO:alpha=0.69 threshold 71/100, 90s elapsed
+INFO:alpha=0.7 threshold 61/100, 83s elapsed
+INFO:alpha=0.69 threshold 81/100, 94s elapsed
+INFO:alpha=0.7 threshold 71/100, 88s elapsed
+INFO:alpha=0.69 threshold 91/100, 99s elapsed
+INFO:alpha=0.7 threshold 81/100, 93s elapsed
+INFO:DONE alpha=0.69 fmax=0.716 smin=0.513 took 104s
+INFO:alpha=0.7 threshold 91/100, 98s elapsed
+INFO:DONE alpha=0.7 fmax=0.715 smin=0.515 took 104s
+INFO:alpha=0.71 threshold 1/100, 29s elapsed
+INFO:alpha=0.72 threshold 1/100, 28s elapsed
+INFO:alpha=0.71 threshold 11/100, 47s elapsed
+INFO:alpha=0.72 threshold 11/100, 45s elapsed
+INFO:alpha=0.71 threshold 21/100, 54s elapsed
+INFO:alpha=0.71 threshold 31/100, 60s elapsed
+INFO:alpha=0.72 threshold 21/100, 52s elapsed
+INFO:alpha=0.71 threshold 41/100, 65s elapsed
+INFO:alpha=0.72 threshold 31/100, 58s elapsed
+INFO:alpha=0.71 threshold 51/100, 73s elapsed
+INFO:alpha=0.72 threshold 41/100, 65s elapsed
+INFO:alpha=0.71 threshold 61/100, 78s elapsed
+INFO:alpha=0.72 threshold 51/100, 71s elapsed
+INFO:alpha=0.71 threshold 71/100, 84s elapsed
+INFO:alpha=0.72 threshold 61/100, 77s elapsed
+INFO:alpha=0.71 threshold 81/100, 89s elapsed
+INFO:alpha=0.72 threshold 71/100, 82s elapsed
+INFO:alpha=0.71 threshold 91/100, 93s elapsed
+INFO:alpha=0.72 threshold 81/100, 86s elapsed
+INFO:DONE alpha=0.71 fmax=0.715 smin=0.513 took 98s
+INFO:alpha=0.72 threshold 91/100, 91s elapsed
+INFO:DONE alpha=0.72 fmax=0.715 smin=0.512 took 96s
+INFO:alpha=0.73 threshold 1/100, 28s elapsed
+INFO:alpha=0.74 threshold 1/100, 26s elapsed
+INFO:alpha=0.73 threshold 11/100, 46s elapsed
+INFO:alpha=0.74 threshold 11/100, 43s elapsed
+INFO:alpha=0.73 threshold 21/100, 52s elapsed
+INFO:alpha=0.74 threshold 21/100, 50s elapsed
+INFO:alpha=0.73 threshold 31/100, 57s elapsed
+INFO:alpha=0.74 threshold 31/100, 55s elapsed
+INFO:alpha=0.73 threshold 41/100, 62s elapsed
+INFO:alpha=0.74 threshold 41/100, 60s elapsed
+INFO:alpha=0.73 threshold 51/100, 67s elapsed
+INFO:alpha=0.73 threshold 61/100, 72s elapsed
+INFO:alpha=0.74 threshold 51/100, 65s elapsed
+INFO:alpha=0.73 threshold 71/100, 79s elapsed
+INFO:alpha=0.74 threshold 61/100, 72s elapsed
+INFO:alpha=0.73 threshold 81/100, 83s elapsed
+INFO:alpha=0.74 threshold 71/100, 76s elapsed
+INFO:alpha=0.73 threshold 91/100, 88s elapsed
+INFO:alpha=0.74 threshold 81/100, 81s elapsed
+INFO:DONE alpha=0.73 fmax=0.715 smin=0.514 took 93s
+INFO:alpha=0.74 threshold 91/100, 86s elapsed
+INFO:DONE alpha=0.74 fmax=0.716 smin=0.513 took 90s
+INFO:CHOSEN alpha for mf: 0.61
++ python find_alphas.py -o bp -trdf data/train_part.pkl -tsdf data/valid_predictions_random_norm_prior.pkl -dsf data/valid_diamond.res -mf metadata/alphas_start.json -omf metadata/alphas_validation_random_norm_prior.json -mp 2000
+Length of test set: 14225
+Proteins used for tuning: 2000
+INFO:alpha=0.45 threshold 1/100, 27s elapsed
+INFO:alpha=0.46 threshold 1/100, 27s elapsed
+INFO:alpha=0.45 threshold 11/100, 46s elapsed
+INFO:alpha=0.46 threshold 11/100, 45s elapsed
+INFO:alpha=0.45 threshold 21/100, 53s elapsed
+INFO:alpha=0.46 threshold 21/100, 55s elapsed
+INFO:alpha=0.45 threshold 31/100, 61s elapsed
+INFO:alpha=0.46 threshold 31/100, 61s elapsed
+INFO:alpha=0.45 threshold 41/100, 67s elapsed
+INFO:alpha=0.46 threshold 41/100, 66s elapsed
+INFO:alpha=0.45 threshold 51/100, 72s elapsed
+INFO:alpha=0.46 threshold 51/100, 71s elapsed
+INFO:alpha=0.45 threshold 61/100, 77s elapsed
+INFO:alpha=0.46 threshold 61/100, 76s elapsed
+INFO:alpha=0.45 threshold 71/100, 82s elapsed
+INFO:alpha=0.46 threshold 71/100, 81s elapsed
+INFO:alpha=0.45 threshold 81/100, 86s elapsed
+INFO:alpha=0.46 threshold 81/100, 86s elapsed
+INFO:alpha=0.45 threshold 91/100, 93s elapsed
+INFO:alpha=0.46 threshold 91/100, 93s elapsed
+INFO:DONE alpha=0.45 fmax=0.536 smin=0.897 took 98s
+INFO:DONE alpha=0.46 fmax=0.538 smin=0.895 took 97s
+INFO:alpha=0.47 threshold 1/100, 28s elapsed
+INFO:alpha=0.48 threshold 1/100, 27s elapsed
+INFO:alpha=0.47 threshold 11/100, 46s elapsed
+INFO:alpha=0.48 threshold 11/100, 45s elapsed
+INFO:alpha=0.47 threshold 21/100, 54s elapsed
+INFO:alpha=0.48 threshold 21/100, 53s elapsed
+INFO:alpha=0.47 threshold 31/100, 62s elapsed
+INFO:alpha=0.48 threshold 31/100, 61s elapsed
+INFO:alpha=0.47 threshold 41/100, 68s elapsed
+INFO:alpha=0.48 threshold 41/100, 67s elapsed
+INFO:alpha=0.47 threshold 51/100, 73s elapsed
+INFO:alpha=0.48 threshold 51/100, 72s elapsed
+INFO:alpha=0.47 threshold 61/100, 78s elapsed
+INFO:alpha=0.48 threshold 61/100, 77s elapsed
+INFO:alpha=0.47 threshold 71/100, 83s elapsed
+INFO:alpha=0.48 threshold 71/100, 82s elapsed
+INFO:alpha=0.47 threshold 81/100, 88s elapsed
+INFO:alpha=0.48 threshold 81/100, 87s elapsed
+INFO:alpha=0.47 threshold 91/100, 94s elapsed
+INFO:alpha=0.48 threshold 91/100, 94s elapsed
+INFO:DONE alpha=0.47 fmax=0.541 smin=0.893 took 99s
+INFO:DONE alpha=0.48 fmax=0.543 smin=0.891 took 98s
+INFO:alpha=0.49 threshold 1/100, 24s elapsed
+INFO:alpha=0.5 threshold 1/100, 26s elapsed
+INFO:alpha=0.49 threshold 11/100, 44s elapsed
+INFO:alpha=0.5 threshold 11/100, 44s elapsed
+INFO:alpha=0.49 threshold 21/100, 52s elapsed
+INFO:alpha=0.5 threshold 21/100, 51s elapsed
+INFO:alpha=0.49 threshold 31/100, 58s elapsed
+INFO:alpha=0.5 threshold 31/100, 60s elapsed
+INFO:alpha=0.49 threshold 41/100, 66s elapsed
+INFO:alpha=0.5 threshold 41/100, 65s elapsed
+INFO:alpha=0.49 threshold 51/100, 71s elapsed
+INFO:alpha=0.5 threshold 51/100, 71s elapsed
+INFO:alpha=0.49 threshold 61/100, 76s elapsed
+INFO:alpha=0.5 threshold 61/100, 76s elapsed
+INFO:alpha=0.49 threshold 71/100, 81s elapsed
+INFO:alpha=0.5 threshold 71/100, 80s elapsed
+INFO:alpha=0.49 threshold 81/100, 85s elapsed
+INFO:alpha=0.5 threshold 81/100, 85s elapsed
+INFO:alpha=0.49 threshold 91/100, 90s elapsed
+INFO:alpha=0.5 threshold 91/100, 90s elapsed
+INFO:DONE alpha=0.49 fmax=0.545 smin=0.890 took 97s
+INFO:DONE alpha=0.5 fmax=0.547 smin=0.888 took 97s
+INFO:alpha=0.51 threshold 1/100, 24s elapsed
+INFO:alpha=0.52 threshold 1/100, 24s elapsed
+INFO:alpha=0.51 threshold 11/100, 44s elapsed
+INFO:alpha=0.52 threshold 11/100, 44s elapsed
+INFO:alpha=0.51 threshold 21/100, 52s elapsed
+INFO:alpha=0.52 threshold 21/100, 52s elapsed
+INFO:alpha=0.51 threshold 31/100, 58s elapsed
+INFO:alpha=0.52 threshold 31/100, 58s elapsed
+INFO:alpha=0.51 threshold 41/100, 66s elapsed
+INFO:alpha=0.52 threshold 41/100, 66s elapsed
+INFO:alpha=0.51 threshold 51/100, 71s elapsed
+INFO:alpha=0.52 threshold 51/100, 71s elapsed
+INFO:alpha=0.51 threshold 61/100, 76s elapsed
+INFO:alpha=0.52 threshold 61/100, 76s elapsed
+INFO:alpha=0.51 threshold 71/100, 81s elapsed
+INFO:alpha=0.52 threshold 71/100, 81s elapsed
+INFO:alpha=0.51 threshold 81/100, 86s elapsed
+INFO:alpha=0.52 threshold 81/100, 86s elapsed
+INFO:alpha=0.51 threshold 91/100, 91s elapsed
+INFO:alpha=0.52 threshold 91/100, 90s elapsed
+INFO:DONE alpha=0.51 fmax=0.549 smin=0.886 took 96s
+INFO:DONE alpha=0.52 fmax=0.552 smin=0.885 took 95s
+INFO:alpha=0.53 threshold 1/100, 26s elapsed
+INFO:alpha=0.54 threshold 1/100, 24s elapsed
+INFO:alpha=0.53 threshold 11/100, 49s elapsed
+INFO:alpha=0.54 threshold 11/100, 47s elapsed
+INFO:alpha=0.53 threshold 21/100, 58s elapsed
+INFO:alpha=0.54 threshold 21/100, 56s elapsed
+INFO:alpha=0.53 threshold 31/100, 66s elapsed
+INFO:alpha=0.54 threshold 31/100, 64s elapsed
+INFO:alpha=0.53 threshold 41/100, 74s elapsed
+INFO:alpha=0.54 threshold 41/100, 72s elapsed
+INFO:alpha=0.53 threshold 51/100, 79s elapsed
+INFO:alpha=0.54 threshold 51/100, 77s elapsed
+INFO:alpha=0.53 threshold 61/100, 85s elapsed
+INFO:alpha=0.54 threshold 61/100, 83s elapsed
+INFO:alpha=0.53 threshold 71/100, 90s elapsed
+INFO:alpha=0.54 threshold 71/100, 88s elapsed
+INFO:alpha=0.53 threshold 81/100, 96s elapsed
+INFO:alpha=0.54 threshold 81/100, 94s elapsed
+INFO:alpha=0.53 threshold 91/100, 101s elapsed
+INFO:alpha=0.54 threshold 91/100, 99s elapsed
+INFO:DONE alpha=0.53 fmax=0.554 smin=0.882 took 109s
+INFO:DONE alpha=0.54 fmax=0.555 smin=0.880 took 107s
+INFO:alpha=0.55 threshold 1/100, 25s elapsed
+INFO:alpha=0.56 threshold 1/100, 26s elapsed
+INFO:alpha=0.55 threshold 11/100, 47s elapsed
+INFO:alpha=0.56 threshold 11/100, 47s elapsed
+INFO:alpha=0.55 threshold 21/100, 56s elapsed
+INFO:alpha=0.56 threshold 21/100, 56s elapsed
+INFO:alpha=0.55 threshold 31/100, 65s elapsed
+INFO:alpha=0.56 threshold 31/100, 65s elapsed
+INFO:alpha=0.55 threshold 41/100, 71s elapsed
+INFO:alpha=0.56 threshold 41/100, 71s elapsed
+INFO:alpha=0.55 threshold 51/100, 77s elapsed
+INFO:alpha=0.56 threshold 51/100, 77s elapsed
+INFO:alpha=0.55 threshold 61/100, 83s elapsed
+INFO:alpha=0.56 threshold 61/100, 83s elapsed
+INFO:alpha=0.55 threshold 71/100, 88s elapsed
+INFO:alpha=0.56 threshold 71/100, 88s elapsed
+INFO:alpha=0.55 threshold 81/100, 93s elapsed
+INFO:alpha=0.56 threshold 81/100, 93s elapsed
+INFO:alpha=0.55 threshold 91/100, 100s elapsed
+INFO:alpha=0.56 threshold 91/100, 99s elapsed
+INFO:DONE alpha=0.55 fmax=0.556 smin=0.880 took 104s
+INFO:DONE alpha=0.56 fmax=0.558 smin=0.879 took 104s
+INFO:alpha=0.57 threshold 1/100, 27s elapsed
+INFO:alpha=0.58 threshold 1/100, 27s elapsed
+INFO:alpha=0.57 threshold 11/100, 47s elapsed
+INFO:alpha=0.58 threshold 11/100, 46s elapsed
+INFO:alpha=0.57 threshold 21/100, 55s elapsed
+INFO:alpha=0.58 threshold 21/100, 55s elapsed
+INFO:alpha=0.57 threshold 31/100, 64s elapsed
+INFO:alpha=0.58 threshold 31/100, 63s elapsed
+INFO:alpha=0.57 threshold 41/100, 70s elapsed
+INFO:alpha=0.58 threshold 41/100, 69s elapsed
+INFO:alpha=0.57 threshold 51/100, 76s elapsed
+INFO:alpha=0.58 threshold 51/100, 75s elapsed
+INFO:alpha=0.57 threshold 61/100, 81s elapsed
+INFO:alpha=0.58 threshold 61/100, 80s elapsed
+INFO:alpha=0.57 threshold 71/100, 86s elapsed
+INFO:alpha=0.58 threshold 71/100, 86s elapsed
+INFO:alpha=0.57 threshold 81/100, 92s elapsed
+INFO:alpha=0.58 threshold 81/100, 93s elapsed
+INFO:alpha=0.57 threshold 91/100, 98s elapsed
+INFO:alpha=0.58 threshold 91/100, 98s elapsed
+INFO:DONE alpha=0.57 fmax=0.559 smin=0.877 took 104s
+INFO:DONE alpha=0.58 fmax=0.561 smin=0.876 took 104s
+INFO:alpha=0.59 threshold 1/100, 29s elapsed
+INFO:alpha=0.6 threshold 1/100, 29s elapsed
+INFO:alpha=0.59 threshold 11/100, 49s elapsed
+INFO:alpha=0.6 threshold 11/100, 48s elapsed
+INFO:alpha=0.59 threshold 21/100, 59s elapsed
+INFO:alpha=0.6 threshold 21/100, 58s elapsed
+INFO:alpha=0.59 threshold 31/100, 66s elapsed
+INFO:alpha=0.6 threshold 31/100, 65s elapsed
+INFO:alpha=0.59 threshold 41/100, 72s elapsed
+INFO:alpha=0.6 threshold 41/100, 71s elapsed
+INFO:alpha=0.59 threshold 51/100, 78s elapsed
+INFO:alpha=0.6 threshold 51/100, 77s elapsed
+INFO:alpha=0.59 threshold 61/100, 84s elapsed
+INFO:alpha=0.6 threshold 61/100, 83s elapsed
+INFO:alpha=0.59 threshold 71/100, 89s elapsed
+INFO:alpha=0.6 threshold 71/100, 90s elapsed
+INFO:alpha=0.59 threshold 81/100, 96s elapsed
+INFO:alpha=0.6 threshold 81/100, 95s elapsed
+INFO:alpha=0.59 threshold 91/100, 101s elapsed
+INFO:alpha=0.6 threshold 91/100, 101s elapsed
+INFO:DONE alpha=0.59 fmax=0.563 smin=0.876 took 107s
+INFO:DONE alpha=0.6 fmax=0.564 smin=0.874 took 106s
+INFO:alpha=0.61 threshold 1/100, 30s elapsed
+INFO:alpha=0.62 threshold 1/100, 29s elapsed
+INFO:alpha=0.61 threshold 11/100, 51s elapsed
+INFO:alpha=0.62 threshold 11/100, 51s elapsed
+INFO:alpha=0.61 threshold 21/100, 60s elapsed
+INFO:alpha=0.62 threshold 21/100, 60s elapsed
+INFO:alpha=0.61 threshold 31/100, 67s elapsed
+INFO:alpha=0.62 threshold 31/100, 66s elapsed
+INFO:alpha=0.61 threshold 41/100, 73s elapsed
+INFO:alpha=0.62 threshold 41/100, 72s elapsed
+INFO:alpha=0.61 threshold 51/100, 79s elapsed
+INFO:alpha=0.62 threshold 51/100, 78s elapsed
+INFO:alpha=0.61 threshold 61/100, 86s elapsed
+INFO:alpha=0.62 threshold 61/100, 86s elapsed
+INFO:alpha=0.61 threshold 71/100, 91s elapsed
+INFO:alpha=0.62 threshold 71/100, 91s elapsed
+INFO:alpha=0.61 threshold 81/100, 97s elapsed
+INFO:alpha=0.62 threshold 81/100, 97s elapsed
+INFO:alpha=0.61 threshold 91/100, 102s elapsed
+INFO:alpha=0.62 threshold 91/100, 102s elapsed
+INFO:DONE alpha=0.61 fmax=0.565 smin=0.872 took 107s
+INFO:DONE alpha=0.62 fmax=0.566 smin=0.872 took 107s
+INFO:alpha=0.63 threshold 1/100, 28s elapsed
+INFO:alpha=0.64 threshold 1/100, 28s elapsed
+INFO:alpha=0.63 threshold 11/100, 50s elapsed
+INFO:alpha=0.64 threshold 11/100, 50s elapsed
+INFO:alpha=0.63 threshold 21/100, 60s elapsed
+INFO:alpha=0.64 threshold 21/100, 60s elapsed
+INFO:alpha=0.63 threshold 31/100, 68s elapsed
+INFO:alpha=0.64 threshold 31/100, 67s elapsed
+INFO:alpha=0.64 threshold 41/100, 73s elapsed
+INFO:alpha=0.63 threshold 41/100, 74s elapsed
+INFO:alpha=0.64 threshold 51/100, 80s elapsed
+INFO:alpha=0.63 threshold 51/100, 82s elapsed
+INFO:alpha=0.64 threshold 61/100, 86s elapsed
+INFO:alpha=0.63 threshold 61/100, 88s elapsed
+INFO:alpha=0.64 threshold 71/100, 91s elapsed
+INFO:alpha=0.63 threshold 71/100, 93s elapsed
+INFO:alpha=0.64 threshold 81/100, 96s elapsed
+INFO:alpha=0.63 threshold 81/100, 98s elapsed
+INFO:alpha=0.64 threshold 91/100, 100s elapsed
+INFO:alpha=0.63 threshold 91/100, 103s elapsed
+INFO:DONE alpha=0.64 fmax=0.569 smin=0.871 took 105s
+INFO:DONE alpha=0.63 fmax=0.568 smin=0.873 took 109s
+INFO:alpha=0.65 threshold 1/100, 27s elapsed
+INFO:alpha=0.66 threshold 1/100, 27s elapsed
+INFO:alpha=0.65 threshold 11/100, 47s elapsed
+INFO:alpha=0.66 threshold 11/100, 47s elapsed
+INFO:alpha=0.65 threshold 21/100, 55s elapsed
+INFO:alpha=0.66 threshold 21/100, 56s elapsed
+INFO:alpha=0.65 threshold 31/100, 62s elapsed
+INFO:alpha=0.66 threshold 31/100, 63s elapsed
+INFO:alpha=0.65 threshold 41/100, 68s elapsed
+INFO:alpha=0.66 threshold 41/100, 69s elapsed
+INFO:alpha=0.65 threshold 51/100, 75s elapsed
+INFO:alpha=0.66 threshold 51/100, 76s elapsed
+INFO:alpha=0.65 threshold 61/100, 81s elapsed
+INFO:alpha=0.66 threshold 61/100, 81s elapsed
+INFO:alpha=0.65 threshold 71/100, 86s elapsed
+INFO:alpha=0.66 threshold 71/100, 87s elapsed
+INFO:alpha=0.65 threshold 81/100, 91s elapsed
+INFO:alpha=0.66 threshold 81/100, 92s elapsed
+INFO:alpha=0.65 threshold 91/100, 96s elapsed
+INFO:alpha=0.66 threshold 91/100, 96s elapsed
+INFO:DONE alpha=0.65 fmax=0.569 smin=0.871 took 100s
+INFO:DONE alpha=0.66 fmax=0.569 smin=0.871 took 101s
+INFO:alpha=0.67 threshold 1/100, 26s elapsed
+INFO:alpha=0.68 threshold 1/100, 27s elapsed
+INFO:alpha=0.67 threshold 11/100, 46s elapsed
+INFO:alpha=0.68 threshold 11/100, 47s elapsed
+INFO:alpha=0.67 threshold 21/100, 55s elapsed
+INFO:alpha=0.68 threshold 21/100, 55s elapsed
+INFO:alpha=0.67 threshold 31/100, 62s elapsed
+INFO:alpha=0.68 threshold 31/100, 63s elapsed
+INFO:alpha=0.67 threshold 41/100, 68s elapsed
+INFO:alpha=0.68 threshold 41/100, 69s elapsed
+INFO:alpha=0.67 threshold 51/100, 76s elapsed
+INFO:alpha=0.68 threshold 51/100, 77s elapsed
+INFO:alpha=0.67 threshold 61/100, 81s elapsed
+INFO:alpha=0.68 threshold 61/100, 82s elapsed
+INFO:alpha=0.67 threshold 71/100, 86s elapsed
+INFO:alpha=0.68 threshold 71/100, 87s elapsed
+INFO:alpha=0.67 threshold 81/100, 91s elapsed
+INFO:alpha=0.68 threshold 81/100, 92s elapsed
+INFO:alpha=0.67 threshold 91/100, 96s elapsed
+INFO:alpha=0.68 threshold 91/100, 96s elapsed
+INFO:DONE alpha=0.67 fmax=0.570 smin=0.871 took 101s
+INFO:DONE alpha=0.68 fmax=0.571 smin=0.871 took 101s
+INFO:alpha=0.69 threshold 1/100, 26s elapsed
+INFO:alpha=0.7 threshold 1/100, 26s elapsed
+INFO:alpha=0.69 threshold 11/100, 46s elapsed
+INFO:alpha=0.7 threshold 11/100, 46s elapsed
+INFO:alpha=0.69 threshold 21/100, 54s elapsed
+INFO:alpha=0.7 threshold 21/100, 54s elapsed
+INFO:alpha=0.69 threshold 31/100, 61s elapsed
+INFO:alpha=0.7 threshold 31/100, 61s elapsed
+INFO:alpha=0.69 threshold 41/100, 67s elapsed
+INFO:alpha=0.7 threshold 41/100, 68s elapsed
+INFO:alpha=0.69 threshold 51/100, 73s elapsed
+INFO:alpha=0.7 threshold 51/100, 75s elapsed
+INFO:alpha=0.69 threshold 61/100, 80s elapsed
+INFO:alpha=0.7 threshold 61/100, 81s elapsed
+INFO:alpha=0.69 threshold 71/100, 86s elapsed
+INFO:alpha=0.7 threshold 71/100, 87s elapsed
+INFO:alpha=0.69 threshold 81/100, 92s elapsed
+INFO:alpha=0.7 threshold 81/100, 93s elapsed
+INFO:alpha=0.69 threshold 91/100, 98s elapsed
+INFO:alpha=0.7 threshold 91/100, 100s elapsed
+INFO:DONE alpha=0.69 fmax=0.571 smin=0.871 took 104s
+INFO:DONE alpha=0.7 fmax=0.571 smin=0.871 took 107s
+INFO:alpha=0.71 threshold 1/100, 29s elapsed
+INFO:alpha=0.72 threshold 1/100, 27s elapsed
+INFO:alpha=0.71 threshold 11/100, 58s elapsed
+INFO:alpha=0.72 threshold 11/100, 59s elapsed
+INFO:alpha=0.71 threshold 21/100, 71s elapsed
+INFO:alpha=0.72 threshold 21/100, 72s elapsed
+INFO:alpha=0.71 threshold 31/100, 80s elapsed
+INFO:alpha=0.72 threshold 31/100, 79s elapsed
+INFO:alpha=0.71 threshold 41/100, 87s elapsed
+INFO:alpha=0.72 threshold 41/100, 86s elapsed
+INFO:alpha=0.71 threshold 51/100, 93s elapsed
+INFO:alpha=0.72 threshold 51/100, 92s elapsed
+INFO:alpha=0.71 threshold 61/100, 98s elapsed
+INFO:alpha=0.71 threshold 71/100, 103s elapsed
+INFO:alpha=0.72 threshold 61/100, 97s elapsed
+INFO:alpha=0.71 threshold 81/100, 111s elapsed
+INFO:alpha=0.72 threshold 71/100, 104s elapsed
+INFO:alpha=0.71 threshold 91/100, 115s elapsed
+INFO:alpha=0.72 threshold 81/100, 110s elapsed
+INFO:DONE alpha=0.71 fmax=0.571 smin=0.871 took 120s
+INFO:alpha=0.72 threshold 91/100, 114s elapsed
+INFO:DONE alpha=0.72 fmax=0.570 smin=0.871 took 119s
+INFO:alpha=0.73 threshold 1/100, 26s elapsed
+INFO:alpha=0.74 threshold 1/100, 27s elapsed
+INFO:alpha=0.73 threshold 11/100, 45s elapsed
+INFO:alpha=0.74 threshold 11/100, 46s elapsed
+INFO:alpha=0.73 threshold 21/100, 56s elapsed
+INFO:alpha=0.74 threshold 21/100, 57s elapsed
+INFO:alpha=0.73 threshold 31/100, 63s elapsed
+INFO:alpha=0.73 threshold 41/100, 69s elapsed
+INFO:alpha=0.74 threshold 31/100, 64s elapsed
+INFO:alpha=0.73 threshold 51/100, 75s elapsed
+INFO:alpha=0.74 threshold 41/100, 70s elapsed
+INFO:alpha=0.73 threshold 61/100, 80s elapsed
+INFO:alpha=0.74 threshold 51/100, 76s elapsed
+INFO:alpha=0.73 threshold 71/100, 86s elapsed
+INFO:alpha=0.74 threshold 61/100, 83s elapsed
+INFO:alpha=0.73 threshold 81/100, 93s elapsed
+INFO:alpha=0.74 threshold 71/100, 89s elapsed
+INFO:alpha=0.73 threshold 91/100, 98s elapsed
+INFO:alpha=0.74 threshold 81/100, 94s elapsed
+INFO:DONE alpha=0.73 fmax=0.569 smin=0.871 took 102s
+INFO:alpha=0.74 threshold 91/100, 98s elapsed
+INFO:DONE alpha=0.74 fmax=0.568 smin=0.871 took 103s
+INFO:CHOSEN alpha for bp: 0.71
++ python find_alphas.py -o cc -trdf data/train_part.pkl -tsdf data/valid_predictions_random_norm_prior.pkl -dsf data/valid_diamond.res -mf metadata/alphas_start.json -omf metadata/alphas_validation_random_norm_prior.json -mp 2000
+Length of test set: 14225
+Proteins used for tuning: 2000
+INFO:alpha=0.45 threshold 1/100, 31s elapsed
+INFO:alpha=0.46 threshold 1/100, 31s elapsed
+INFO:alpha=0.45 threshold 11/100, 49s elapsed
+INFO:alpha=0.46 threshold 11/100, 48s elapsed
+INFO:alpha=0.45 threshold 21/100, 55s elapsed
+INFO:alpha=0.46 threshold 21/100, 55s elapsed
+INFO:alpha=0.45 threshold 31/100, 61s elapsed
+INFO:alpha=0.46 threshold 31/100, 61s elapsed
+INFO:alpha=0.45 threshold 41/100, 66s elapsed
+INFO:alpha=0.46 threshold 41/100, 66s elapsed
+INFO:alpha=0.45 threshold 51/100, 74s elapsed
+INFO:alpha=0.46 threshold 51/100, 74s elapsed
+INFO:alpha=0.45 threshold 61/100, 79s elapsed
+INFO:alpha=0.46 threshold 61/100, 79s elapsed
+INFO:alpha=0.45 threshold 71/100, 84s elapsed
+INFO:alpha=0.46 threshold 71/100, 84s elapsed
+INFO:alpha=0.45 threshold 81/100, 89s elapsed
+INFO:alpha=0.46 threshold 81/100, 89s elapsed
+INFO:alpha=0.45 threshold 91/100, 94s elapsed
+INFO:alpha=0.46 threshold 91/100, 93s elapsed
+INFO:DONE alpha=0.45 fmax=0.696 smin=0.895 took 98s
+INFO:DONE alpha=0.46 fmax=0.697 smin=0.892 took 98s
+INFO:alpha=0.47 threshold 1/100, 29s elapsed
+INFO:alpha=0.48 threshold 1/100, 28s elapsed
+INFO:alpha=0.47 threshold 11/100, 47s elapsed
+INFO:alpha=0.48 threshold 11/100, 47s elapsed
+INFO:alpha=0.47 threshold 21/100, 53s elapsed
+INFO:alpha=0.48 threshold 21/100, 53s elapsed
+INFO:alpha=0.47 threshold 31/100, 58s elapsed
+INFO:alpha=0.48 threshold 31/100, 58s elapsed
+INFO:alpha=0.47 threshold 41/100, 64s elapsed
+INFO:alpha=0.48 threshold 41/100, 64s elapsed
+INFO:alpha=0.47 threshold 51/100, 69s elapsed
+INFO:alpha=0.48 threshold 51/100, 69s elapsed
+INFO:alpha=0.47 threshold 61/100, 73s elapsed
+INFO:alpha=0.48 threshold 61/100, 75s elapsed
+INFO:alpha=0.47 threshold 71/100, 80s elapsed
+INFO:alpha=0.48 threshold 71/100, 80s elapsed
+INFO:alpha=0.47 threshold 81/100, 85s elapsed
+INFO:alpha=0.48 threshold 81/100, 85s elapsed
+INFO:alpha=0.47 threshold 91/100, 89s elapsed
+INFO:alpha=0.48 threshold 91/100, 89s elapsed
+INFO:DONE alpha=0.47 fmax=0.698 smin=0.891 took 94s
+INFO:DONE alpha=0.48 fmax=0.699 smin=0.889 took 94s
+INFO:alpha=0.49 threshold 1/100, 29s elapsed
+INFO:alpha=0.5 threshold 1/100, 29s elapsed
+INFO:alpha=0.49 threshold 11/100, 49s elapsed
+INFO:alpha=0.5 threshold 11/100, 49s elapsed
+INFO:alpha=0.49 threshold 21/100, 56s elapsed
+INFO:alpha=0.5 threshold 21/100, 55s elapsed
+INFO:alpha=0.49 threshold 31/100, 61s elapsed
+INFO:alpha=0.5 threshold 31/100, 61s elapsed
+INFO:alpha=0.49 threshold 41/100, 67s elapsed
+INFO:alpha=0.5 threshold 41/100, 67s elapsed
+INFO:alpha=0.49 threshold 51/100, 72s elapsed
+INFO:alpha=0.5 threshold 51/100, 72s elapsed
+INFO:alpha=0.49 threshold 61/100, 78s elapsed
+INFO:alpha=0.5 threshold 61/100, 77s elapsed
+INFO:alpha=0.49 threshold 71/100, 84s elapsed
+INFO:alpha=0.5 threshold 71/100, 84s elapsed
+INFO:alpha=0.49 threshold 81/100, 89s elapsed
+INFO:alpha=0.5 threshold 81/100, 89s elapsed
+INFO:alpha=0.49 threshold 91/100, 94s elapsed
+INFO:alpha=0.5 threshold 91/100, 94s elapsed
+INFO:DONE alpha=0.49 fmax=0.699 smin=0.886 took 98s
+INFO:DONE alpha=0.5 fmax=0.700 smin=0.884 took 98s
+INFO:alpha=0.51 threshold 1/100, 29s elapsed
+INFO:alpha=0.52 threshold 1/100, 29s elapsed
+INFO:alpha=0.51 threshold 11/100, 45s elapsed
+INFO:alpha=0.52 threshold 11/100, 45s elapsed
+INFO:alpha=0.51 threshold 21/100, 53s elapsed
+INFO:alpha=0.52 threshold 21/100, 53s elapsed
+INFO:alpha=0.51 threshold 31/100, 59s elapsed
+INFO:alpha=0.52 threshold 31/100, 59s elapsed
+INFO:alpha=0.51 threshold 41/100, 64s elapsed
+INFO:alpha=0.52 threshold 41/100, 64s elapsed
+INFO:alpha=0.51 threshold 51/100, 71s elapsed
+INFO:alpha=0.52 threshold 51/100, 71s elapsed
+INFO:alpha=0.51 threshold 61/100, 76s elapsed
+INFO:alpha=0.52 threshold 61/100, 76s elapsed
+INFO:alpha=0.51 threshold 71/100, 81s elapsed
+INFO:alpha=0.52 threshold 71/100, 81s elapsed
+INFO:alpha=0.51 threshold 81/100, 87s elapsed
+INFO:alpha=0.52 threshold 81/100, 88s elapsed
+INFO:alpha=0.51 threshold 91/100, 92s elapsed
+INFO:alpha=0.52 threshold 91/100, 92s elapsed
+INFO:DONE alpha=0.51 fmax=0.700 smin=0.882 took 97s
+INFO:DONE alpha=0.52 fmax=0.701 smin=0.878 took 97s
+INFO:alpha=0.53 threshold 1/100, 31s elapsed
+INFO:alpha=0.54 threshold 1/100, 31s elapsed
+INFO:alpha=0.53 threshold 11/100, 48s elapsed
+INFO:alpha=0.54 threshold 11/100, 48s elapsed
+INFO:alpha=0.53 threshold 21/100, 57s elapsed
+INFO:alpha=0.54 threshold 21/100, 57s elapsed
+INFO:alpha=0.53 threshold 31/100, 63s elapsed
+INFO:alpha=0.54 threshold 31/100, 62s elapsed
+INFO:alpha=0.53 threshold 41/100, 68s elapsed
+INFO:alpha=0.54 threshold 41/100, 67s elapsed
+INFO:alpha=0.53 threshold 51/100, 73s elapsed
+INFO:alpha=0.54 threshold 51/100, 72s elapsed
+INFO:alpha=0.53 threshold 61/100, 78s elapsed
+INFO:alpha=0.54 threshold 61/100, 77s elapsed
+INFO:alpha=0.53 threshold 71/100, 82s elapsed
+INFO:alpha=0.54 threshold 71/100, 82s elapsed
+INFO:alpha=0.53 threshold 81/100, 87s elapsed
+INFO:alpha=0.54 threshold 81/100, 89s elapsed
+INFO:alpha=0.53 threshold 91/100, 94s elapsed
+INFO:alpha=0.54 threshold 91/100, 93s elapsed
+INFO:DONE alpha=0.53 fmax=0.702 smin=0.879 took 98s
+INFO:DONE alpha=0.54 fmax=0.702 smin=0.879 took 98s
+INFO:alpha=0.55 threshold 1/100, 29s elapsed
+INFO:alpha=0.56 threshold 1/100, 29s elapsed
+INFO:alpha=0.55 threshold 11/100, 45s elapsed
+INFO:alpha=0.56 threshold 11/100, 45s elapsed
+INFO:alpha=0.55 threshold 21/100, 52s elapsed
+INFO:alpha=0.56 threshold 21/100, 52s elapsed
+INFO:alpha=0.55 threshold 31/100, 59s elapsed
+INFO:alpha=0.56 threshold 31/100, 59s elapsed
+INFO:alpha=0.55 threshold 41/100, 64s elapsed
+INFO:alpha=0.56 threshold 41/100, 64s elapsed
+INFO:alpha=0.55 threshold 51/100, 70s elapsed
+INFO:alpha=0.56 threshold 51/100, 70s elapsed
+INFO:alpha=0.55 threshold 61/100, 74s elapsed
+INFO:alpha=0.56 threshold 61/100, 74s elapsed
+INFO:alpha=0.55 threshold 71/100, 79s elapsed
+INFO:alpha=0.56 threshold 71/100, 79s elapsed
+INFO:alpha=0.55 threshold 81/100, 84s elapsed
+INFO:alpha=0.56 threshold 81/100, 84s elapsed
+INFO:alpha=0.55 threshold 91/100, 88s elapsed
+INFO:alpha=0.56 threshold 91/100, 89s elapsed
+INFO:DONE alpha=0.55 fmax=0.703 smin=0.876 took 95s
+INFO:DONE alpha=0.56 fmax=0.702 smin=0.876 took 95s
+INFO:alpha=0.57 threshold 1/100, 27s elapsed
+INFO:alpha=0.58 threshold 1/100, 27s elapsed
+INFO:alpha=0.57 threshold 11/100, 45s elapsed
+INFO:alpha=0.58 threshold 11/100, 45s elapsed
+INFO:alpha=0.57 threshold 21/100, 52s elapsed
+INFO:alpha=0.58 threshold 21/100, 52s elapsed
+INFO:alpha=0.57 threshold 31/100, 57s elapsed
+INFO:alpha=0.58 threshold 31/100, 57s elapsed
+INFO:alpha=0.57 threshold 41/100, 62s elapsed
+INFO:alpha=0.58 threshold 41/100, 64s elapsed
+INFO:alpha=0.57 threshold 51/100, 69s elapsed
+INFO:alpha=0.58 threshold 51/100, 69s elapsed
+INFO:alpha=0.57 threshold 61/100, 74s elapsed
+INFO:alpha=0.58 threshold 61/100, 74s elapsed
+INFO:alpha=0.57 threshold 71/100, 79s elapsed
+INFO:alpha=0.58 threshold 71/100, 79s elapsed
+INFO:alpha=0.57 threshold 81/100, 84s elapsed
+INFO:alpha=0.58 threshold 81/100, 84s elapsed
+INFO:alpha=0.57 threshold 91/100, 88s elapsed
+INFO:alpha=0.58 threshold 91/100, 88s elapsed
+INFO:DONE alpha=0.57 fmax=0.702 smin=0.876 took 93s
+INFO:DONE alpha=0.58 fmax=0.701 smin=0.876 took 93s
+INFO:alpha=0.59 threshold 1/100, 29s elapsed
+INFO:alpha=0.6 threshold 1/100, 29s elapsed
+INFO:alpha=0.59 threshold 11/100, 47s elapsed
+INFO:alpha=0.6 threshold 11/100, 47s elapsed
+INFO:alpha=0.59 threshold 21/100, 54s elapsed
+INFO:alpha=0.6 threshold 21/100, 54s elapsed
+INFO:alpha=0.59 threshold 31/100, 59s elapsed
+INFO:alpha=0.6 threshold 31/100, 59s elapsed
+INFO:alpha=0.59 threshold 41/100, 64s elapsed
+INFO:alpha=0.6 threshold 41/100, 64s elapsed
+INFO:alpha=0.59 threshold 51/100, 70s elapsed
+INFO:alpha=0.6 threshold 51/100, 70s elapsed
+INFO:alpha=0.59 threshold 61/100, 76s elapsed
+INFO:alpha=0.6 threshold 61/100, 76s elapsed
+INFO:alpha=0.59 threshold 71/100, 81s elapsed
+INFO:alpha=0.6 threshold 71/100, 81s elapsed
+INFO:alpha=0.59 threshold 81/100, 86s elapsed
+INFO:alpha=0.6 threshold 81/100, 86s elapsed
+INFO:alpha=0.59 threshold 91/100, 91s elapsed
+INFO:alpha=0.6 threshold 91/100, 91s elapsed
+INFO:DONE alpha=0.59 fmax=0.701 smin=0.876 took 95s
+INFO:DONE alpha=0.6 fmax=0.701 smin=0.876 took 95s
+INFO:alpha=0.61 threshold 1/100, 28s elapsed
+INFO:alpha=0.62 threshold 1/100, 29s elapsed
+INFO:alpha=0.61 threshold 11/100, 44s elapsed
+INFO:alpha=0.62 threshold 11/100, 47s elapsed
+INFO:alpha=0.61 threshold 21/100, 53s elapsed
+INFO:alpha=0.62 threshold 21/100, 53s elapsed
+INFO:alpha=0.61 threshold 31/100, 58s elapsed
+INFO:alpha=0.62 threshold 31/100, 59s elapsed
+INFO:alpha=0.61 threshold 41/100, 63s elapsed
+INFO:alpha=0.62 threshold 41/100, 64s elapsed
+INFO:alpha=0.61 threshold 51/100, 68s elapsed
+INFO:alpha=0.62 threshold 51/100, 69s elapsed
+INFO:alpha=0.61 threshold 61/100, 73s elapsed
+INFO:alpha=0.62 threshold 61/100, 74s elapsed
+INFO:alpha=0.61 threshold 71/100, 78s elapsed
+INFO:alpha=0.62 threshold 71/100, 81s elapsed
+INFO:alpha=0.61 threshold 81/100, 85s elapsed
+INFO:alpha=0.62 threshold 81/100, 86s elapsed
+INFO:alpha=0.61 threshold 91/100, 89s elapsed
+INFO:alpha=0.62 threshold 91/100, 90s elapsed
+INFO:DONE alpha=0.61 fmax=0.700 smin=0.878 took 94s
+INFO:DONE alpha=0.62 fmax=0.700 smin=0.877 took 95s
+INFO:alpha=0.63 threshold 1/100, 28s elapsed
+INFO:alpha=0.64 threshold 1/100, 28s elapsed
+INFO:alpha=0.63 threshold 11/100, 43s elapsed
+INFO:alpha=0.64 threshold 11/100, 43s elapsed
+INFO:alpha=0.63 threshold 21/100, 50s elapsed
+INFO:alpha=0.64 threshold 21/100, 50s elapsed
+INFO:alpha=0.63 threshold 31/100, 57s elapsed
+INFO:alpha=0.64 threshold 31/100, 57s elapsed
+INFO:alpha=0.63 threshold 41/100, 62s elapsed
+INFO:alpha=0.64 threshold 41/100, 63s elapsed
+INFO:alpha=0.63 threshold 51/100, 67s elapsed
+INFO:alpha=0.64 threshold 51/100, 68s elapsed
+INFO:alpha=0.63 threshold 61/100, 72s elapsed
+INFO:alpha=0.64 threshold 61/100, 73s elapsed
+INFO:alpha=0.63 threshold 71/100, 77s elapsed
+INFO:alpha=0.64 threshold 71/100, 77s elapsed
+INFO:alpha=0.63 threshold 81/100, 82s elapsed
+INFO:alpha=0.64 threshold 81/100, 82s elapsed
+INFO:alpha=0.63 threshold 91/100, 87s elapsed
+INFO:alpha=0.64 threshold 91/100, 89s elapsed
+INFO:DONE alpha=0.63 fmax=0.700 smin=0.878 took 93s
+INFO:DONE alpha=0.64 fmax=0.698 smin=0.878 took 93s
+INFO:alpha=0.65 threshold 1/100, 27s elapsed
+INFO:alpha=0.66 threshold 1/100, 28s elapsed
+INFO:alpha=0.65 threshold 11/100, 44s elapsed
+INFO:alpha=0.66 threshold 11/100, 44s elapsed
+INFO:alpha=0.65 threshold 21/100, 51s elapsed
+INFO:alpha=0.66 threshold 21/100, 51s elapsed
+INFO:alpha=0.65 threshold 31/100, 56s elapsed
+INFO:alpha=0.66 threshold 31/100, 56s elapsed
+INFO:alpha=0.65 threshold 41/100, 61s elapsed
+INFO:alpha=0.66 threshold 41/100, 63s elapsed
+INFO:alpha=0.65 threshold 51/100, 68s elapsed
+INFO:alpha=0.66 threshold 51/100, 68s elapsed
+INFO:alpha=0.65 threshold 61/100, 73s elapsed
+INFO:alpha=0.66 threshold 61/100, 73s elapsed
+INFO:alpha=0.65 threshold 71/100, 78s elapsed
+INFO:alpha=0.66 threshold 71/100, 78s elapsed
+INFO:alpha=0.65 threshold 81/100, 83s elapsed
+INFO:alpha=0.66 threshold 81/100, 83s elapsed
+INFO:alpha=0.65 threshold 91/100, 87s elapsed
+INFO:alpha=0.66 threshold 91/100, 87s elapsed
+INFO:DONE alpha=0.65 fmax=0.697 smin=0.878 took 92s
+INFO:DONE alpha=0.66 fmax=0.696 smin=0.879 took 92s
+INFO:alpha=0.67 threshold 1/100, 28s elapsed
+INFO:alpha=0.68 threshold 1/100, 26s elapsed
+INFO:alpha=0.67 threshold 11/100, 45s elapsed
+INFO:alpha=0.68 threshold 11/100, 44s elapsed
+INFO:alpha=0.67 threshold 21/100, 52s elapsed
+INFO:alpha=0.68 threshold 21/100, 50s elapsed
+INFO:alpha=0.67 threshold 31/100, 58s elapsed
+INFO:alpha=0.68 threshold 31/100, 56s elapsed
+INFO:alpha=0.67 threshold 41/100, 63s elapsed
+INFO:alpha=0.68 threshold 41/100, 61s elapsed
+INFO:alpha=0.67 threshold 51/100, 68s elapsed
+INFO:alpha=0.68 threshold 51/100, 68s elapsed
+INFO:alpha=0.67 threshold 61/100, 75s elapsed
+INFO:alpha=0.68 threshold 61/100, 73s elapsed
+INFO:alpha=0.67 threshold 71/100, 80s elapsed
+INFO:alpha=0.68 threshold 71/100, 78s elapsed
+INFO:alpha=0.67 threshold 81/100, 85s elapsed
+INFO:alpha=0.68 threshold 81/100, 83s elapsed
+INFO:alpha=0.67 threshold 91/100, 89s elapsed
+INFO:alpha=0.68 threshold 91/100, 87s elapsed
+INFO:DONE alpha=0.67 fmax=0.696 smin=0.877 took 94s
+INFO:DONE alpha=0.68 fmax=0.694 smin=0.878 took 92s
+INFO:alpha=0.69 threshold 1/100, 28s elapsed
+INFO:alpha=0.7 threshold 1/100, 28s elapsed
+INFO:alpha=0.69 threshold 11/100, 43s elapsed
+INFO:alpha=0.7 threshold 11/100, 45s elapsed
+INFO:alpha=0.69 threshold 21/100, 52s elapsed
+INFO:alpha=0.7 threshold 21/100, 52s elapsed
+INFO:alpha=0.69 threshold 31/100, 57s elapsed
+INFO:alpha=0.7 threshold 31/100, 57s elapsed
+INFO:alpha=0.69 threshold 41/100, 63s elapsed
+INFO:alpha=0.7 threshold 41/100, 62s elapsed
+INFO:alpha=0.69 threshold 51/100, 68s elapsed
+INFO:alpha=0.7 threshold 51/100, 68s elapsed
+INFO:alpha=0.69 threshold 61/100, 73s elapsed
+INFO:alpha=0.7 threshold 61/100, 73s elapsed
+INFO:alpha=0.69 threshold 71/100, 77s elapsed
+INFO:alpha=0.7 threshold 71/100, 79s elapsed
+INFO:alpha=0.69 threshold 81/100, 84s elapsed
+INFO:alpha=0.7 threshold 81/100, 84s elapsed
+INFO:alpha=0.69 threshold 91/100, 89s elapsed
+INFO:alpha=0.7 threshold 91/100, 89s elapsed
+INFO:DONE alpha=0.69 fmax=0.692 smin=0.878 took 93s
+INFO:DONE alpha=0.7 fmax=0.689 smin=0.878 took 93s
+INFO:alpha=0.71 threshold 1/100, 28s elapsed
+INFO:alpha=0.72 threshold 1/100, 28s elapsed
+INFO:alpha=0.71 threshold 11/100, 44s elapsed
+INFO:alpha=0.72 threshold 11/100, 44s elapsed
+INFO:alpha=0.71 threshold 21/100, 50s elapsed
+INFO:alpha=0.72 threshold 21/100, 52s elapsed
+INFO:alpha=0.71 threshold 31/100, 58s elapsed
+INFO:alpha=0.72 threshold 31/100, 58s elapsed
+INFO:alpha=0.71 threshold 41/100, 63s elapsed
+INFO:alpha=0.72 threshold 41/100, 63s elapsed
+INFO:alpha=0.71 threshold 51/100, 69s elapsed
+INFO:alpha=0.72 threshold 51/100, 69s elapsed
+INFO:alpha=0.71 threshold 61/100, 74s elapsed
+INFO:alpha=0.72 threshold 61/100, 74s elapsed
+INFO:alpha=0.71 threshold 71/100, 79s elapsed
+INFO:alpha=0.72 threshold 71/100, 79s elapsed
+INFO:alpha=0.71 threshold 81/100, 84s elapsed
+INFO:alpha=0.72 threshold 81/100, 86s elapsed
+INFO:alpha=0.71 threshold 91/100, 91s elapsed
+INFO:alpha=0.72 threshold 91/100, 91s elapsed
+INFO:DONE alpha=0.71 fmax=0.688 smin=0.880 took 96s
+INFO:DONE alpha=0.72 fmax=0.687 smin=0.880 took 95s
+INFO:alpha=0.73 threshold 1/100, 28s elapsed
+INFO:alpha=0.74 threshold 1/100, 28s elapsed
+INFO:alpha=0.73 threshold 11/100, 44s elapsed
+INFO:alpha=0.74 threshold 11/100, 43s elapsed
+INFO:alpha=0.73 threshold 21/100, 50s elapsed
+INFO:alpha=0.74 threshold 21/100, 50s elapsed
+INFO:alpha=0.73 threshold 31/100, 55s elapsed
+INFO:alpha=0.74 threshold 31/100, 57s elapsed
+INFO:alpha=0.73 threshold 41/100, 62s elapsed
+INFO:alpha=0.74 threshold 41/100, 62s elapsed
+INFO:alpha=0.73 threshold 51/100, 67s elapsed
+INFO:alpha=0.74 threshold 51/100, 67s elapsed
+INFO:alpha=0.73 threshold 61/100, 72s elapsed
+INFO:alpha=0.74 threshold 61/100, 72s elapsed
+INFO:alpha=0.73 threshold 71/100, 77s elapsed
+INFO:alpha=0.74 threshold 71/100, 77s elapsed
+INFO:alpha=0.73 threshold 81/100, 82s elapsed
+INFO:alpha=0.74 threshold 81/100, 82s elapsed
+INFO:alpha=0.73 threshold 91/100, 86s elapsed
+INFO:alpha=0.74 threshold 91/100, 86s elapsed
+INFO:DONE alpha=0.73 fmax=0.685 smin=0.880 took 91s
+INFO:DONE alpha=0.74 fmax=0.683 smin=0.879 took 92s
+INFO:CHOSEN alpha for cc: 0.55
+tuned alphas: {'mf': 0.61, 'bp': 0.71, 'cc': 0.55}
+
+=== [02:54:34] 2. test: CNN-only and hybrid
++ python evaluate_deepgoplus.py -o mf -tsdf data/predictions_random_norm_prior.pkl -mf metadata/alphas_cnn_only.json > results_cafa5/random_norm_prior_cnn_only_mf.txt
++ python evaluate_deepgoplus.py -o mf -tsdf data/predictions_random_norm_prior.pkl -mf metadata/alphas_validation_random_norm_prior.json > results_cafa5/random_norm_prior_hybrid_mf.txt
++ python evaluate_deepgoplus.py -o bp -tsdf data/predictions_random_norm_prior.pkl -mf metadata/alphas_cnn_only.json > results_cafa5/random_norm_prior_cnn_only_bp.txt
++ python evaluate_deepgoplus.py -o bp -tsdf data/predictions_random_norm_prior.pkl -mf metadata/alphas_validation_random_norm_prior.json > results_cafa5/random_norm_prior_hybrid_bp.txt
++ python evaluate_deepgoplus.py -o cc -tsdf data/predictions_random_norm_prior.pkl -mf metadata/alphas_cnn_only.json > results_cafa5/random_norm_prior_cnn_only_cc.txt
++ python evaluate_deepgoplus.py -o cc -tsdf data/predictions_random_norm_prior.pkl -mf metadata/alphas_validation_random_norm_prior.json > results_cafa5/random_norm_prior_hybrid_cc.txt
+
+=== [03:02:49] table
+| Model | MF Fmax | MF Smin | MF AUPR | BP Fmax | BP Smin | BP AUPR | CC Fmax | CC Smin | CC AUPR |
+|---|---|---|---|---|---|---|---|---|---|
+| Diamond-only | **0.619** | 7.73 | 0.490 | 0.379 | 27.71 | 0.245 | 0.628 | 8.00 | 0.492 |
+| DeepGOPlus dense, CNN-only | 0.433 | 10.98 | 0.350 | 0.329 | 29.57 | 0.242 | 0.618 | 8.79 | 0.613 |
+| DeepGOPlus dense, hybrid | 0.612 | **7.71** | **0.540** | **0.406** | **27.33** | **0.315** | 0.660 | **7.76** | 0.669 |
+| Random head, CNN-only | 0.310 | 12.45 | 0.166 | 0.285 | 29.83 | 0.204 | 0.607 | 9.39 | 0.601 |
+| Random head, hybrid | 0.594 | 7.74 | 0.490 | 0.400 | 27.62 | 0.309 | **0.664** | 7.88 | 0.672 |
+| Text head, CNN-only | 0.341 | 12.32 | 0.251 | 0.306 | 30.19 | 0.223 | 0.607 | 9.48 | 0.610 |
+| Text head, hybrid | 0.609 | 7.73 | 0.527 | 0.394 | 27.68 | 0.307 | 0.663 | 7.95 | **0.678** |
+| Anc2vec head v0, CNN-only | 0.288 | 13.64 | 0.157 | 0.270 | 30.68 | 0.175 | 0.577 | 9.87 | 0.569 |
+| Anc2vec head v0, hybrid | 0.605 | 8.05 | 0.515 | 0.387 | 27.63 | 0.294 | 0.640 | 7.96 | 0.652 |
+
+Bold = best value in the column (Fmax and AUPR: higher; Smin: lower). Saved results_cafa5/comparison.csv
+
+DONE in 90 min.

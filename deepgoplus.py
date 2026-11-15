@@ -77,7 +77,7 @@ tf.config.set_soft_device_placement(True)
     '--params-index', '-pi', default=-1,
     help='Definition mapping file')
 @ck.option(
-    '--head', type=ck.Choice(['dense', 'anc2vec', 'random']), default='dense',
+    '--head', type=ck.Choice(['dense', 'anc2vec', 'random', 'text']), default='dense',
     help='Output layer: dense = original independent sigmoid layer; anc2vec / random = '
          'fixed GO-term embeddings (random is the control)')
 @ck.option(

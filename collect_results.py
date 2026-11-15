@@ -15,10 +15,18 @@ ROWS = [
     ('Diamond-only',                 'diamond_only_{o}.txt'),
     ('DeepGOPlus dense, CNN-only',   'cnn_only_{o}.txt'),
     ('DeepGOPlus dense, hybrid',     'deepgoplus_{o}.txt'),
-    ('Random head, CNN-only',        'random_cnn_only_{o}.txt'),
-    ('Random head, hybrid',          'random_hybrid_{o}.txt'),
-    ('Anc2vec head, CNN-only',       'anc2vec_cnn_only_{o}.txt'),
-    ('Anc2vec head, hybrid',         'anc2vec_hybrid_{o}.txt'),
+    # embedding heads with the pilot recipe (--normalize-embeddings --bias-init prior), written by eval_head.sh
+    ('Random head, CNN-only',        'random_norm_prior_cnn_only_{o}.txt'),
+    ('Random head, hybrid',          'random_norm_prior_hybrid_{o}.txt'),
+    ('Anc2vec head, CNN-only',       'anc2vec_norm_prior_cnn_only_{o}.txt'),
+    ('Anc2vec head, hybrid',         'anc2vec_norm_prior_hybrid_{o}.txt'),
+    ('Text head, CNN-only',          'text_norm_prior_cnn_only_{o}.txt'),
+    ('Text head, hybrid',            'text_norm_prior_hybrid_{o}.txt'),
+    # first runs with the old settings (zero bias, raw rows); rows are skipped if the file does not exist
+    ('Anc2vec head v0, CNN-only',    'anc2vec_cnn_only_{o}.txt'),
+    ('Anc2vec head v0, hybrid',      'anc2vec_hybrid_{o}.txt'),
+    ('Random head v0, CNN-only',     'random_cnn_only_{o}.txt'),
+    ('Random head v0, hybrid',       'random_hybrid_{o}.txt'),
 ]
 ONTS = ['mf', 'bp', 'cc']
 METRICS = [('Fmax', True), ('Smin', False), ('AUPR', True)]   # (name, higher is better)
