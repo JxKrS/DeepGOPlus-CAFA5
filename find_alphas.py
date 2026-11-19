@@ -197,7 +197,8 @@ def eval_alphas(alpha, ont, test_df, blast_preds, go_rels, terms):
     sorted_index = np.argsort(recalls)
     recalls = recalls[sorted_index]
     precisions = precisions[sorted_index]
-    aupr = np.trapz(precisions, recalls)
+    _trapz = getattr(np, 'trapezoid', None) or np.trapz
+    aupr = _trapz(precisions, recalls)
 
     if ont == 'mf':
         smin /= 15

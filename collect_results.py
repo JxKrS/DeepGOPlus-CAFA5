@@ -15,13 +15,26 @@ ROWS = [
     ('Diamond-only',                 'diamond_only_{o}.txt'),
     ('DeepGOPlus dense, CNN-only',   'cnn_only_{o}.txt'),
     ('DeepGOPlus dense, hybrid',     'deepgoplus_{o}.txt'),
-    # embedding heads with the pilot recipe (--normalize-embeddings --bias-init prior), written by eval_head.sh
+    ('DeepGOPlus dense+prior (matched), CNN-only', 'dense_prior_cnn_only_{o}.txt'),
+    ('DeepGOPlus dense+prior (matched), hybrid',   'dense_prior_hybrid_{o}.txt'),
+    # fixed SemanticLaplacian heads (--head-mode laplacian --lap-lambda 50 --bias-init prior)
+    ('Random SemLap50, CNN-only',    'random_lap50_prior_cnn_only_{o}.txt'),
+    ('Random SemLap50, hybrid',      'random_lap50_prior_hybrid_{o}.txt'),
+    ('Anc2vec SemLap50, CNN-only',   'anc2vec_lap50_prior_cnn_only_{o}.txt'),
+    ('Anc2vec SemLap50, hybrid',     'anc2vec_lap50_prior_hybrid_{o}.txt'),
+    ('Text SemLap50, CNN-only',      'text_lap50_prior_cnn_only_{o}.txt'),
+    ('Text SemLap50, hybrid',        'text_lap50_prior_hybrid_{o}.txt'),
+    ('Cooc SemLap50, CNN-only',      'cooc_lap50_prior_cnn_only_{o}.txt'),
+    ('Cooc SemLap50, hybrid',        'cooc_lap50_prior_hybrid_{o}.txt'),
+    # legacy low-rank subspace heads (--normalize-embeddings --bias-init prior), written by eval_head.sh
     ('Random head, CNN-only',        'random_norm_prior_cnn_only_{o}.txt'),
     ('Random head, hybrid',          'random_norm_prior_hybrid_{o}.txt'),
     ('Anc2vec head, CNN-only',       'anc2vec_norm_prior_cnn_only_{o}.txt'),
     ('Anc2vec head, hybrid',         'anc2vec_norm_prior_hybrid_{o}.txt'),
     ('Text head, CNN-only',          'text_norm_prior_cnn_only_{o}.txt'),
     ('Text head, hybrid',            'text_norm_prior_hybrid_{o}.txt'),
+    ('Cooc head, CNN-only',          'cooc_norm_prior_cnn_only_{o}.txt'),
+    ('Cooc head, hybrid',            'cooc_norm_prior_hybrid_{o}.txt'),
     # first runs with the old settings (zero bias, raw rows); rows are skipped if the file does not exist
     ('Anc2vec head v0, CNN-only',    'anc2vec_cnn_only_{o}.txt'),
     ('Anc2vec head v0, hybrid',      'anc2vec_hybrid_{o}.txt'),

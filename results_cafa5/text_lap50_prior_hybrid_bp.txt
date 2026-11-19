@@ -1,0 +1,6 @@
+Length of test set: 1673
+alpha (bp) = 0.64  from metadata/alphas_validation_text_lap50_prior.json
+threshold: 0.12
+Smin: 27.583
+Fmax: 0.399
+AUPR: 0.314

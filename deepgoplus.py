@@ -3,6 +3,7 @@
 import click as ck
 import numpy as np
 import pandas as pd
+import scipy.sparse as sp
 import tensorflow as tf
 import logging
 import math
@@ -19,8 +20,11 @@ from tensorflow.keras.callbacks import ModelCheckpoint, EarlyStopping, CSVLogger
 from sklearn.metrics import roc_curve, auc, matthews_corrcoef
 
 from utils import Ontology, FUNC_DICT
-from aminoacids import to_ngrams, to_onehot, MAXLEN
-from label_emb_head import LabelEmbeddingOutput, load_label_embeddings, prior_logits
+from aminoacids import to_ngrams, to_onehot, AAINDEX, MAXLEN
+from label_emb_head import (
+    LabelEmbeddingOutput, SemanticLaplacianOutput,
+    load_label_embeddings, prior_logits, adaptive_class_weights
+)
 
 logging.basicConfig(level=logging.INFO)
 
@@ -77,7 +81,7 @@ tf.config.set_soft_device_placement(True)
     '--params-index', '-pi', default=-1,
     help='Definition mapping file')
 @ck.option(
-    '--head', type=ck.Choice(['dense', 'anc2vec', 'random', 'text']), default='dense',
+    '--head', type=ck.Choice(['dense', 'anc2vec', 'random', 'text', 'cooc']), default='dense',
     help='Output layer: dense = original independent sigmoid layer; anc2vec / random = '
          'fixed GO-term embeddings (random is the control)')
 @ck.option(
@@ -94,14 +98,32 @@ tf.config.set_soft_device_placement(True)
     help='Rescale every term embedding to unit length (embedding heads only)')
 @ck.option(
     '--bias-init', type=ck.Choice(['zeros', 'prior']), default='zeros',
-    help='Starting output bias: zeros (default) or logit of each term\'s training frequency '
-         '(embedding heads only)')
+    help='Starting output bias: zeros (default) or logit of each term\'s training frequency')
+@ck.option(
+    '--head-mode', type=ck.Choice(['laplacian', 'subspace']), default='laplacian',
+    help='How GO term embeddings are integrated: laplacian = full-rank SemanticLaplacianOutput '
+         '(default, fixes low-rank bottleneck); subspace = legacy LabelEmbeddingOutput')
+@ck.option(
+    '--lap-lambda', default=50.0, type=float,
+    help='Semantic Graph Laplacian regularization strength (head-mode=laplacian)')
+@ck.option(
+    '--lap-topk', default=16, type=int,
+    help='Number of top cosine neighbors per term in SemanticLaplacianOutput')
+@ck.option(
+    '--patience', default=4, type=int,
+    help='EarlyStopping patience on val_loss')
+@ck.option(
+    '--fp16', is_flag=True,
+    help='Use mixed_float16 Tensor Core compute with float32 output head')
 def main(go_file, train_data_file, test_data_file, terms_file, model_file,
          out_file, split, batch_size, epochs, load, logger_file, threshold,
          device, params_index, head, label_emb_file, trainable_embeddings, seed,
-         normalize_embeddings, bias_init):
+         normalize_embeddings, bias_init, head_mode, lap_lambda, lap_topk,
+         patience, fp16):
     if seed >= 0:
         tf.keras.utils.set_random_seed(seed)
+    if fp16:
+        tf.keras.mixed_precision.set_global_policy('mixed_float16')
     params = default_params()
     # SLURM JOB ARRAY INDEX
     pi = params_index
@@ -126,10 +148,12 @@ def main(go_file, train_data_file, test_data_file, terms_file, model_file,
 
     train_df, valid_df = load_data(train_data_file, terms, split)
     add_head_params(params, head, label_emb_file, terms, train_df,
-                    trainable_embeddings, normalize_embeddings, bias_init)
-    if head != 'dense':
+                    trainable_embeddings, normalize_embeddings, bias_init,
+                    head_mode=head_mode, lap_lambda=lap_lambda, lap_topk=lap_topk)
+    if head != 'dense' or bias_init != 'zeros':
         # variants never overwrite the baseline files (data/model.h5, predictions.pkl, training.csv)
-        tag = head_tag(head, trainable_embeddings, normalize_embeddings, bias_init)
+        tag = head_tag(head, trainable_embeddings, normalize_embeddings, bias_init,
+                       head_mode=head_mode, lap_lambda=lap_lambda)
         if model_file == 'data/model.h5':
             model_file = 'data/model_%s.h5' % tag
         if out_file == 'data/predictions.pkl':
@@ -147,7 +171,8 @@ def main(go_file, train_data_file, test_data_file, terms_file, model_file,
                                      nb_classes, batch_size)
         if load:
             logging.info('Loading pretrained model')
-            model = load_model(model_file)
+            model = load_model(model_file, compile=False)
+            model.compile(optimizer=Adam(learning_rate=3e-4), loss=params['loss'], jit_compile=False)
         else:
             logging.info('Creating a new model')
             model = create_model(nb_classes, params)
@@ -156,8 +181,9 @@ def main(go_file, train_data_file, test_data_file, terms_file, model_file,
             logging.info("Validation data size: %d" % len(valid_df))
             checkpointer = ModelCheckpoint(
                 filepath=model_file,
+                monitor='val_loss',
                 verbose=1, save_best_only=True)
-            earlystopper = EarlyStopping(monitor='val_loss', patience=6, verbose=1)
+            earlystopper = EarlyStopping(monitor='val_loss', patience=patience, verbose=1)
             logger = CSVLogger(logger_file)
 
             logging.info('Starting training the model')
@@ -165,9 +191,9 @@ def main(go_file, train_data_file, test_data_file, terms_file, model_file,
             valid_steps = int(math.ceil(len(valid_df) / batch_size))
             train_steps = int(math.ceil(len(train_df) / batch_size))
             train_generator = DFGenerator(train_df, terms_dict,
-                                          nb_classes, batch_size)
+                                          nb_classes, batch_size, shuffle=True)
             valid_generator = DFGenerator(valid_df, terms_dict,
-                                          nb_classes, batch_size)
+                                          nb_classes, batch_size, shuffle=False)
     
             model.summary()
             model.fit(
@@ -176,12 +202,11 @@ def main(go_file, train_data_file, test_data_file, terms_file, model_file,
                 epochs=epochs,
                 validation_data=valid_generator,
                 validation_steps=valid_steps,
-                max_queue_size=batch_size,
-                workers=12,
                 callbacks=[logger, checkpointer, earlystopper],
                 verbose=2)
             logging.info('Loading best model')
-            model = load_model(model_file)
+            model = load_model(model_file, compile=False)
+            model.compile(optimizer=Adam(learning_rate=3e-4), loss=params['loss'], jit_compile=False)
 
     
         logging.info('Evaluating model')
@@ -228,30 +253,42 @@ def default_params():
     }
 
 
-def head_tag(head, trainable, normalize, bias_init):
-    """File-name tag. The default setting keeps the old tags (anc2vec, random, ..._trainable)."""
+def head_tag(head, trainable, normalize, bias_init, head_mode='subspace', lap_lambda=50.0):
+    """File-name tag. Preserves legacy tags and gives Laplacian runs distinct names."""
+    if head == 'dense':
+        return 'dense' + ('_prior' if bias_init == 'prior' else '')
+    if head_mode == 'laplacian':
+        return '%s_lap%d%s' % (head, int(round(lap_lambda)),
+                               '_prior' if bias_init == 'prior' else '')
     return (head + ('_norm' if normalize else '') + ('_prior' if bias_init == 'prior' else '')
             + ('_trainable' if trainable else ''))
 
 
 def add_head_params(params, head, label_emb_file, terms, train_df,
-                    trainable, normalize, bias_init):
+                    trainable, normalize, bias_init,
+                    head_mode='laplacian', lap_lambda=50.0, lap_topk=16):
     """Put the output-head settings into params. Used by deepgoplus.py and pilot_head.py,
     so both build exactly the same model."""
+    params['head_mode'] = head_mode
+    params['lap_lambda'] = float(lap_lambda)
+    params['lap_topk'] = int(lap_topk)
+    if bias_init == 'prior':
+        # frequencies from the training part only (never validation or test)
+        params['bias_init'] = prior_logits(train_df['prop_annotations'].values, terms)
     if head == 'dense':
-        if normalize or bias_init != 'zeros' or trainable or label_emb_file:
-            raise ck.UsageError('--normalize-embeddings, --bias-init, --trainable-embeddings and '
-                                '--label-emb-file only apply to embedding heads (--head anc2vec|random)')
+        if normalize or trainable or label_emb_file:
+            raise ck.UsageError('--normalize-embeddings, --trainable-embeddings and '
+                                '--label-emb-file only apply to embedding heads')
         return params
     emb_file = label_emb_file or 'data/label_emb_%s.npz' % head
     params['label_emb'] = load_label_embeddings(emb_file, terms, normalize=normalize)
     params['trainable_embeddings'] = trainable
-    if bias_init == 'prior':
-        # frequencies from the training part only (never validation or test)
-        params['bias_init'] = prior_logits(train_df['prop_annotations'].values, terms)
-    logging.info('Output head: %s embeddings from %s, shape %s, trainable=%s, unit-length rows=%s, '
-                 'bias init=%s', head, emb_file, params['label_emb'].shape, trainable,
-                 normalize, bias_init)
+    if head_mode == 'laplacian':
+        params['class_weights'] = adaptive_class_weights(train_df['prop_annotations'].values, terms)
+    logging.info('Output head: %s mode=%s embeddings from %s, shape %s, trainable=%s, '
+                 'unit-length rows=%s, bias init=%s, lap_lambda=%.1f, lap_topk=%d',
+                 head, head_mode, emb_file, params['label_emb'].shape, trainable,
+                 normalize, bias_init, lap_lambda, lap_topk)
     return params
 
 
@@ -284,15 +321,30 @@ def create_model(nb_classes, params):
     for i in range(params['dense_depth']):
         net = Dense(nb_classes, activation='relu', name='dense_' + str(i))(net)
     if params.get('label_emb') is not None:
-        # GO-term embedding head: score_t = sigmoid(p . e_t + b_t)   (see label_emb_head.py)
         emb = params['label_emb']
-        net = LabelEmbeddingOutput(
-            nb_classes, emb.shape[1], embeddings=emb,
-            trainable_embeddings=params.get('trainable_embeddings', False),
-            bias_init=params.get('bias_init'),
-            name='dense_out')(net)
+        if params.get('head_mode', 'subspace') == 'laplacian':
+            net = SemanticLaplacianOutput(
+                nb_classes,
+                embeddings=emb,
+                class_weights=params.get('class_weights'),
+                bias_init=params.get('bias_init'),
+                topk=params.get('lap_topk', 16),
+                lap_lambda=params.get('lap_lambda', 50.0),
+                dtype='float32',
+                name='dense_out')(net)
+        else:
+            # legacy GO-term embedding subspace head: score_t = sigmoid(p . e_t + b_t)
+            net = LabelEmbeddingOutput(
+                nb_classes, emb.shape[1], embeddings=emb,
+                trainable_embeddings=params.get('trainable_embeddings', False),
+                bias_init=params.get('bias_init'),
+                dtype='float32',
+                name='dense_out')(net)
     else:
-        net = Dense(nb_classes, activation='sigmoid', name='dense_out')(net)
+        b_init = (tf.keras.initializers.Constant(params['bias_init'].tolist())
+                  if params.get('bias_init') is not None else 'zeros')
+        net = Dense(nb_classes, activation='sigmoid', bias_initializer=b_init,
+                    dtype='float32', name='dense_out')(net)
     model = Model(inputs=inp_hot, outputs=net)
     model.summary()
     model.compile(
@@ -320,38 +372,54 @@ def load_data(data_file, terms, split):
     return train_df, valid_df
     
 
+_AA_LUT = np.zeros(256, dtype=np.uint8)
+for _ch, _idx in AAINDEX.items():
+    _AA_LUT[ord(_ch)] = _idx
+_ONEHOT_EYE = np.eye(21, dtype=np.float32)
+
+
 class DFGenerator(Sequence):
 
-    def __init__(self, df, terms_dict, nb_classes, batch_size):
+    def __init__(self, df, terms_dict, nb_classes, batch_size, shuffle=False):
         self.start = 0
         self.size = len(df)
-        self.df = df
         self.batch_size = batch_size
         self.nb_classes = nb_classes
         self.terms_dict = terms_dict
+        self.shuffle = shuffle
 
+        seqs = df['sequences'].values
+        annots = df['prop_annotations'].values
+        X_u8 = np.zeros((self.size, MAXLEN), dtype=np.uint8)
+        rows, cols = [], []
+        for i in range(self.size):
+            b = np.frombuffer(seqs[i][:MAXLEN].encode('ascii', 'ignore'), dtype=np.uint8)
+            X_u8[i, :len(b)] = _AA_LUT[b]
+            for t_id in annots[i]:
+                j = terms_dict.get(t_id)
+                if j is not None:
+                    rows.append(i)
+                    cols.append(j)
+        self.X_u8 = X_u8
+        self.Y_csr = sp.csr_matrix(
+            (np.ones(len(rows), dtype=np.float32), (rows, cols)),
+            shape=(self.size, nb_classes))
+        self.indices = np.arange(self.size)
+        if self.shuffle:
+            np.random.shuffle(self.indices)
 
-    ### copied from deepgopp    
-    def __len__(self):                                                                                                                   
-        return np.ceil(len(self.df) / float(self.batch_size)).astype(np.int32)   
+    def on_epoch_end(self):
+        if self.shuffle:
+            np.random.shuffle(self.indices)
 
-    def __getitem__(self, idx):                                                                                                          
-        batch_index = np.arange(                                                                                                         
-            idx * self.batch_size, min(self.size, (idx + 1) * self.batch_size))                                                          
-        df = self.df.iloc[batch_index]                                                                                                   
-        data_onehot = np.zeros((len(df), MAXLEN, 21), dtype=np.float32)
-        labels = np.zeros((len(df), self.nb_classes), dtype=np.int32)
-        for i, row in enumerate(df.itertuples()):
-            seq = row.sequences
-            onehot = to_onehot(seq)
-            data_onehot[i, :, :] = onehot
-            for t_id in row.prop_annotations:
-                if t_id in self.terms_dict:
-                    labels[i, self.terms_dict[t_id]] = 1
-        self.start += self.batch_size
-        # print(data_onehot, labels)
+    def __len__(self):
+        return int(math.ceil(self.size / float(self.batch_size)))
+
+    def __getitem__(self, idx):
+        b = self.indices[idx * self.batch_size: min(self.size, (idx + 1) * self.batch_size)]
+        data_onehot = _ONEHOT_EYE[self.X_u8[b]]
+        labels = self.Y_csr[b].toarray()
         return (data_onehot, labels)
-    ###################
 
     def __next__(self):
         return self.next()
@@ -361,18 +429,9 @@ class DFGenerator(Sequence):
 
     def next(self):
         if self.start < self.size:
-            batch_index = np.arange(
-                self.start, min(self.size, self.start + self.batch_size))
-            df = self.df.iloc[batch_index]
-            data_onehot = np.zeros((len(df), MAXLEN, 21), dtype=np.int32)
-            labels = np.zeros((len(df), self.nb_classes), dtype=np.int32)
-            for i, row in enumerate(df.itertuples()):
-                seq = row.sequences
-                onehot = to_onehot(seq)
-                data_onehot[i, :, :] = onehot
-                for t_id in row.prop_annotations:
-                    if t_id in self.terms_dict:
-                        labels[i, self.terms_dict[t_id]] = 1
+            b = self.indices[self.start: min(self.size, self.start + self.batch_size)]
+            data_onehot = _ONEHOT_EYE[self.X_u8[b]]
+            labels = self.Y_csr[b].toarray()
             self.start += self.batch_size
             return (data_onehot, labels)
         else:

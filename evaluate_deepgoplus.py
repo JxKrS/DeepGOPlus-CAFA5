@@ -209,7 +209,8 @@ def main(train_data_file, test_data_file, terms_file,
     sorted_index = np.argsort(recalls)
     recalls = recalls[sorted_index]
     precisions = precisions[sorted_index]
-    aupr = np.trapz(precisions, recalls)
+    _trapz = getattr(np, 'trapezoid', None) or np.trapz
+    aupr = _trapz(precisions, recalls)
     print(f'AUPR: {aupr:0.3f}')
     plt.figure()
     lw = 2
