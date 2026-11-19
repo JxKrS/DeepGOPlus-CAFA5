@@ -17,7 +17,7 @@ set -Eeuo pipefail
 cd "$(dirname "$0")"
 
 HEAD="${1:-}"
-[[ "$HEAD" == "anc2vec" || "$HEAD" == "random" || "$HEAD" == "text" ]] || { echo "Usage: bash run_head_variant.sh anc2vec|random|text"; exit 1; }
+[[ "$HEAD" == "anc2vec" || "$HEAD" == "random" || "$HEAD" == "text" || "$HEAD" == "cooc" ]] || { echo "Usage: bash run_head_variant.sh anc2vec|random|text|cooc"; exit 1; }
 BATCH_SIZE="${BATCH_SIZE:-16}"; EPOCHS="${EPOCHS:-12}"; SEED="${SEED:-1}"; DEVICE="${DEVICE:-gpu:0}"
 EXTRA="${EXTRA:-}"
 TAG="$HEAD"   # same order as head_tag() in deepgoplus.py

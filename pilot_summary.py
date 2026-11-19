@@ -24,7 +24,7 @@ def load(path):
 @ck.option('--root', default='pilot')
 def main(label, root):
     base = os.path.join(root, label)
-    heads = [h for h in ('dense', 'random', 'anc2vec', 'text') if load(os.path.join(base, h))]
+    heads = [h for h in ('dense', 'random', 'anc2vec', 'text', 'cooc') if load(os.path.join(base, h))]
     if not heads:
         sys.exit('no result.json under %s' % base)
     res = {h: load(os.path.join(base, h)) for h in heads}

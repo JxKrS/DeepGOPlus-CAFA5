@@ -92,7 +92,7 @@ def pred_stats(model, gen, n_batches=4):
 
 
 @ck.command()
-@ck.option('--head', type=ck.Choice(['dense', 'anc2vec', 'random', 'text']), required=True)
+@ck.option('--head', type=ck.Choice(['dense', 'anc2vec', 'random', 'text', 'cooc']), required=True)
 @ck.option('--label', default='step0', help='Name of this pilot setting, e.g. step0, step1_norm')
 @ck.option('--out-root', default='pilot')
 @ck.option('--train-data-file', default='data/train_data.pkl')

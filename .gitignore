@@ -16,3 +16,6 @@ encode.log
 overnight/
 backup_before_*/
 *.before_recipe.py
+results/
+Claude-*.md
+pilot_cooc.log
