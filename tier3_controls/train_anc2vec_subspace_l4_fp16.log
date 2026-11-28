@@ -1,0 +1,650 @@
+
+>>> [10:51:13] python3 -c "import sys, tensorflow as tf; print('PYTHON', sys.version.split()[0]); print('TF', tf.__version__); import importlib; k = importlib.import_module('tf_keras'); print('TF_KERAS', k.__version__)"; nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1795776673.771458     905 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+I0000 00:00:1795776673.834621     905 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 AVX512F AVX512_VNNI FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1795776676.171217     905 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+PYTHON 3.13.16
+TF 2.21.0
+TF_KERAS 2.21.0
+NVIDIA L4, 23034 MiB, 580.82.07
+
+>>> [10:51:18] python3 deepgoplus.py -bs 64 -e 12 --patience 4 --fp16 --seed 1 --head anc2vec --head-mode subspace --normalize-embeddings --bias-init prior -mf tier3_controls/model_anc2vec_subspace_l4_fp16.h5 -o tier3_controls/predictions_anc2vec_subspace_l4_fp16.pkl -lf tier3_controls/training_anc2vec_subspace_l4_fp16.csv
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1795776679.566034     967 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+I0000 00:00:1795776679.632226     967 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 AVX512F AVX512_VNNI FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1795776681.858524     967 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+INFO:tensorflow:Mixed precision compatibility check (mixed_float16): OK
+Your GPU will likely run quickly with dtype policy mixed_float16 as it has compute capability of at least 7.0. Your GPU: NVIDIA L4, compute capability 8.9
+INFO:tensorflow:Mixed precision compatibility check (mixed_float16): OK
+Your GPU will likely run quickly with dtype policy mixed_float16 as it has compute capability of at least 7.0. Your GPU: NVIDIA L4, compute capability 8.9
+W0000 00:00:1795776684.461270     967 gpu_bfc_allocator.cc:47] Overriding orig_value setting because the TF_FORCE_GPU_ALLOW_GROWTH environment variable is set. Original config value was false.
+I0000 00:00:1795776684.462962     967 gpu_device.cc:2043] Created device /job:localhost/replica:0/task:0/device:GPU:0 with 20833 MB memory:  -> device: 0, name: NVIDIA L4, pci bus id: 0000:00:03.0, compute capability: 8.9
+INFO:root:Output head: anc2vec mode=subspace embeddings from data/label_emb_anc2vec.npz, shape (6748, 200), trainable=False, unit-length rows=True, bias init=prior, lap_lambda=50.0, lap_topk=16
+INFO:root:Files: model=tier3_controls/model_anc2vec_subspace_l4_fp16.h5 predictions=tier3_controls/predictions_anc2vec_subspace_l4_fp16.pkl log=tier3_controls/training_anc2vec_subspace_l4_fp16.csv
+INFO:root:Creating a new model
+Model: "model"
+__________________________________________________________________________________________________
+ Layer (type)                Output Shape                 Param #   Connected to                  
+==================================================================================================
+ input_1 (InputLayer)        [(None, 2000, 21)]           0         []                            
+                                                                                                  
+ conv_0 (Conv1D)             (None, 1993, 512)            86528     ['input_1[0][0]']             
+                                                                                                  
+ conv_1 (Conv1D)             (None, 1985, 512)            172544    ['input_1[0][0]']             
+                                                                                                  
+ conv_2 (Conv1D)             (None, 1977, 512)            258560    ['input_1[0][0]']             
+                                                                                                  
+ conv_3 (Conv1D)             (None, 1969, 512)            344576    ['input_1[0][0]']             
+                                                                                                  
+ conv_4 (Conv1D)             (None, 1961, 512)            430592    ['input_1[0][0]']             
+                                                                                                  
+ conv_5 (Conv1D)             (None, 1953, 512)            516608    ['input_1[0][0]']             
+                                                                                                  
+ conv_6 (Conv1D)             (None, 1945, 512)            602624    ['input_1[0][0]']             
+                                                                                                  
+ conv_7 (Conv1D)             (None, 1937, 512)            688640    ['input_1[0][0]']             
+                                                                                                  
+ conv_8 (Conv1D)             (None, 1929, 512)            774656    ['input_1[0][0]']             
+                                                                                                  
+ conv_9 (Conv1D)             (None, 1921, 512)            860672    ['input_1[0][0]']             
+                                                                                                  
+ conv_10 (Conv1D)            (None, 1913, 512)            946688    ['input_1[0][0]']             
+                                                                                                  
+ conv_11 (Conv1D)            (None, 1905, 512)            1032704   ['input_1[0][0]']             
+                                                                                                  
+ conv_12 (Conv1D)            (None, 1897, 512)            1118720   ['input_1[0][0]']             
+                                                                                                  
+ conv_13 (Conv1D)            (None, 1889, 512)            1204736   ['input_1[0][0]']             
+                                                                                                  
+ conv_14 (Conv1D)            (None, 1881, 512)            1290752   ['input_1[0][0]']             
+                                                                                                  
+ conv_15 (Conv1D)            (None, 1873, 512)            1376768   ['input_1[0][0]']             
+                                                                                                  
+ pool_0 (MaxPooling1D)       (None, 1, 512)               0         ['conv_0[0][0]']              
+                                                                                                  
+ pool_1 (MaxPooling1D)       (None, 1, 512)               0         ['conv_1[0][0]']              
+                                                                                                  
+ pool_2 (MaxPooling1D)       (None, 1, 512)               0         ['conv_2[0][0]']              
+                                                                                                  
+ pool_3 (MaxPooling1D)       (None, 1, 512)               0         ['conv_3[0][0]']              
+                                                                                                  
+ pool_4 (MaxPooling1D)       (None, 1, 512)               0         ['conv_4[0][0]']              
+                                                                                                  
+ pool_5 (MaxPooling1D)       (None, 1, 512)               0         ['conv_5[0][0]']              
+                                                                                                  
+ pool_6 (MaxPooling1D)       (None, 1, 512)               0         ['conv_6[0][0]']              
+                                                                                                  
+ pool_7 (MaxPooling1D)       (None, 1, 512)               0         ['conv_7[0][0]']              
+                                                                                                  
+ pool_8 (MaxPooling1D)       (None, 1, 512)               0         ['conv_8[0][0]']              
+                                                                                                  
+ pool_9 (MaxPooling1D)       (None, 1, 512)               0         ['conv_9[0][0]']              
+                                                                                                  
+ pool_10 (MaxPooling1D)      (None, 1, 512)               0         ['conv_10[0][0]']             
+                                                                                                  
+ pool_11 (MaxPooling1D)      (None, 1, 512)               0         ['conv_11[0][0]']             
+                                                                                                  
+ pool_12 (MaxPooling1D)      (None, 1, 512)               0         ['conv_12[0][0]']             
+                                                                                                  
+ pool_13 (MaxPooling1D)      (None, 1, 512)               0         ['conv_13[0][0]']             
+                                                                                                  
+ pool_14 (MaxPooling1D)      (None, 1, 512)               0         ['conv_14[0][0]']             
+                                                                                                  
+ pool_15 (MaxPooling1D)      (None, 1, 512)               0         ['conv_15[0][0]']             
+                                                                                                  
+ flat_0 (Flatten)            (None, 512)                  0         ['pool_0[0][0]']              
+                                                                                                  
+ flat_1 (Flatten)            (None, 512)                  0         ['pool_1[0][0]']              
+                                                                                                  
+ flat_2 (Flatten)            (None, 512)                  0         ['pool_2[0][0]']              
+                                                                                                  
+ flat_3 (Flatten)            (None, 512)                  0         ['pool_3[0][0]']              
+                                                                                                  
+ flat_4 (Flatten)            (None, 512)                  0         ['pool_4[0][0]']              
+                                                                                                  
+ flat_5 (Flatten)            (None, 512)                  0         ['pool_5[0][0]']              
+                                                                                                  
+ flat_6 (Flatten)            (None, 512)                  0         ['pool_6[0][0]']              
+                                                                                                  
+ flat_7 (Flatten)            (None, 512)                  0         ['pool_7[0][0]']              
+                                                                                                  
+ flat_8 (Flatten)            (None, 512)                  0         ['pool_8[0][0]']              
+                                                                                                  
+ flat_9 (Flatten)            (None, 512)                  0         ['pool_9[0][0]']              
+                                                                                                  
+ flat_10 (Flatten)           (None, 512)                  0         ['pool_10[0][0]']             
+                                                                                                  
+ flat_11 (Flatten)           (None, 512)                  0         ['pool_11[0][0]']             
+                                                                                                  
+ flat_12 (Flatten)           (None, 512)                  0         ['pool_12[0][0]']             
+                                                                                                  
+ flat_13 (Flatten)           (None, 512)                  0         ['pool_13[0][0]']             
+                                                                                                  
+ flat_14 (Flatten)           (None, 512)                  0         ['pool_14[0][0]']             
+                                                                                                  
+ flat_15 (Flatten)           (None, 512)                  0         ['pool_15[0][0]']             
+                                                                                                  
+ concatenate (Concatenate)   (None, 8192)                 0         ['flat_0[0][0]',              
+                                                                     'flat_1[0][0]',              
+                                                                     'flat_2[0][0]',              
+                                                                     'flat_3[0][0]',              
+                                                                     'flat_4[0][0]',              
+                                                                     'flat_5[0][0]',              
+                                                                     'flat_6[0][0]',              
+                                                                     'flat_7[0][0]',              
+                                                                     'flat_8[0][0]',              
+                                                                     'flat_9[0][0]',              
+                                                                     'flat_10[0][0]',             
+                                                                     'flat_11[0][0]',             
+                                                                     'flat_12[0][0]',             
+                                                                     'flat_13[0][0]',             
+                                                                     'flat_14[0][0]',             
+                                                                     'flat_15[0][0]']             
+                                                                                                  
+ dense_out (LabelEmbeddingO  (None, 6748)                 2994748   ['concatenate[0][0]']         
+ utput)                                                                                           
+                                                                                                  
+==================================================================================================
+Total params: 14701116 (56.08 MB)
+Trainable params: 13351516 (50.93 MB)
+Non-trainable params: 1349600 (5.15 MB)
+__________________________________________________________________________________________________
+INFO:root:Compilation finished
+INFO:root:Training data size: 128021
+INFO:root:Validation data size: 14225
+INFO:root:Starting training the model
+Model: "model"
+__________________________________________________________________________________________________
+ Layer (type)                Output Shape                 Param #   Connected to                  
+==================================================================================================
+ input_1 (InputLayer)        [(None, 2000, 21)]           0         []                            
+                                                                                                  
+ conv_0 (Conv1D)             (None, 1993, 512)            86528     ['input_1[0][0]']             
+                                                                                                  
+ conv_1 (Conv1D)             (None, 1985, 512)            172544    ['input_1[0][0]']             
+                                                                                                  
+ conv_2 (Conv1D)             (None, 1977, 512)            258560    ['input_1[0][0]']             
+                                                                                                  
+ conv_3 (Conv1D)             (None, 1969, 512)            344576    ['input_1[0][0]']             
+                                                                                                  
+ conv_4 (Conv1D)             (None, 1961, 512)            430592    ['input_1[0][0]']             
+                                                                                                  
+ conv_5 (Conv1D)             (None, 1953, 512)            516608    ['input_1[0][0]']             
+                                                                                                  
+ conv_6 (Conv1D)             (None, 1945, 512)            602624    ['input_1[0][0]']             
+                                                                                                  
+ conv_7 (Conv1D)             (None, 1937, 512)            688640    ['input_1[0][0]']             
+                                                                                                  
+ conv_8 (Conv1D)             (None, 1929, 512)            774656    ['input_1[0][0]']             
+                                                                                                  
+ conv_9 (Conv1D)             (None, 1921, 512)            860672    ['input_1[0][0]']             
+                                                                                                  
+ conv_10 (Conv1D)            (None, 1913, 512)            946688    ['input_1[0][0]']             
+                                                                                                  
+ conv_11 (Conv1D)            (None, 1905, 512)            1032704   ['input_1[0][0]']             
+                                                                                                  
+ conv_12 (Conv1D)            (None, 1897, 512)            1118720   ['input_1[0][0]']             
+                                                                                                  
+ conv_13 (Conv1D)            (None, 1889, 512)            1204736   ['input_1[0][0]']             
+                                                                                                  
+ conv_14 (Conv1D)            (None, 1881, 512)            1290752   ['input_1[0][0]']             
+                                                                                                  
+ conv_15 (Conv1D)            (None, 1873, 512)            1376768   ['input_1[0][0]']             
+                                                                                                  
+ pool_0 (MaxPooling1D)       (None, 1, 512)               0         ['conv_0[0][0]']              
+                                                                                                  
+ pool_1 (MaxPooling1D)       (None, 1, 512)               0         ['conv_1[0][0]']              
+                                                                                                  
+ pool_2 (MaxPooling1D)       (None, 1, 512)               0         ['conv_2[0][0]']              
+                                                                                                  
+ pool_3 (MaxPooling1D)       (None, 1, 512)               0         ['conv_3[0][0]']              
+                                                                                                  
+ pool_4 (MaxPooling1D)       (None, 1, 512)               0         ['conv_4[0][0]']              
+                                                                                                  
+ pool_5 (MaxPooling1D)       (None, 1, 512)               0         ['conv_5[0][0]']              
+                                                                                                  
+ pool_6 (MaxPooling1D)       (None, 1, 512)               0         ['conv_6[0][0]']              
+                                                                                                  
+ pool_7 (MaxPooling1D)       (None, 1, 512)               0         ['conv_7[0][0]']              
+                                                                                                  
+ pool_8 (MaxPooling1D)       (None, 1, 512)               0         ['conv_8[0][0]']              
+                                                                                                  
+ pool_9 (MaxPooling1D)       (None, 1, 512)               0         ['conv_9[0][0]']              
+                                                                                                  
+ pool_10 (MaxPooling1D)      (None, 1, 512)               0         ['conv_10[0][0]']             
+                                                                                                  
+ pool_11 (MaxPooling1D)      (None, 1, 512)               0         ['conv_11[0][0]']             
+                                                                                                  
+ pool_12 (MaxPooling1D)      (None, 1, 512)               0         ['conv_12[0][0]']             
+                                                                                                  
+ pool_13 (MaxPooling1D)      (None, 1, 512)               0         ['conv_13[0][0]']             
+                                                                                                  
+ pool_14 (MaxPooling1D)      (None, 1, 512)               0         ['conv_14[0][0]']             
+                                                                                                  
+ pool_15 (MaxPooling1D)      (None, 1, 512)               0         ['conv_15[0][0]']             
+                                                                                                  
+ flat_0 (Flatten)            (None, 512)                  0         ['pool_0[0][0]']              
+                                                                                                  
+ flat_1 (Flatten)            (None, 512)                  0         ['pool_1[0][0]']              
+                                                                                                  
+ flat_2 (Flatten)            (None, 512)                  0         ['pool_2[0][0]']              
+                                                                                                  
+ flat_3 (Flatten)            (None, 512)                  0         ['pool_3[0][0]']              
+                                                                                                  
+ flat_4 (Flatten)            (None, 512)                  0         ['pool_4[0][0]']              
+                                                                                                  
+ flat_5 (Flatten)            (None, 512)                  0         ['pool_5[0][0]']              
+                                                                                                  
+ flat_6 (Flatten)            (None, 512)                  0         ['pool_6[0][0]']              
+                                                                                                  
+ flat_7 (Flatten)            (None, 512)                  0         ['pool_7[0][0]']              
+                                                                                                  
+ flat_8 (Flatten)            (None, 512)                  0         ['pool_8[0][0]']              
+                                                                                                  
+ flat_9 (Flatten)            (None, 512)                  0         ['pool_9[0][0]']              
+                                                                                                  
+ flat_10 (Flatten)           (None, 512)                  0         ['pool_10[0][0]']             
+                                                                                                  
+ flat_11 (Flatten)           (None, 512)                  0         ['pool_11[0][0]']             
+                                                                                                  
+ flat_12 (Flatten)           (None, 512)                  0         ['pool_12[0][0]']             
+                                                                                                  
+ flat_13 (Flatten)           (None, 512)                  0         ['pool_13[0][0]']             
+                                                                                                  
+ flat_14 (Flatten)           (None, 512)                  0         ['pool_14[0][0]']             
+                                                                                                  
+ flat_15 (Flatten)           (None, 512)                  0         ['pool_15[0][0]']             
+                                                                                                  
+ concatenate (Concatenate)   (None, 8192)                 0         ['flat_0[0][0]',              
+                                                                     'flat_1[0][0]',              
+                                                                     'flat_2[0][0]',              
+                                                                     'flat_3[0][0]',              
+                                                                     'flat_4[0][0]',              
+                                                                     'flat_5[0][0]',              
+                                                                     'flat_6[0][0]',              
+                                                                     'flat_7[0][0]',              
+                                                                     'flat_8[0][0]',              
+                                                                     'flat_9[0][0]',              
+                                                                     'flat_10[0][0]',             
+                                                                     'flat_11[0][0]',             
+                                                                     'flat_12[0][0]',             
+                                                                     'flat_13[0][0]',             
+                                                                     'flat_14[0][0]',             
+                                                                     'flat_15[0][0]']             
+                                                                                                  
+ dense_out (LabelEmbeddingO  (None, 6748)                 2994748   ['concatenate[0][0]']         
+ utput)                                                                                           
+                                                                                                  
+==================================================================================================
+Total params: 14701116 (56.08 MB)
+Trainable params: 13351516 (50.93 MB)
+Non-trainable params: 1349600 (5.15 MB)
+__________________________________________________________________________________________________
+I0000 00:00:1795776692.712225     967 generator_dataset_op.cc:213] Memory patch applied: M_TRIM_THRESHOLD=128 kb was set.
+Epoch 1/12
+E0000 00:00:1795776697.219339     967 util.cc:131] oneDNN supports DT_HALF only on platforms with AVX-512. Falling back to the default Eigen-based implementation if present.
+I0000 00:00:1795776697.897511    1053 cuda_dnn.cc:461] Loaded cuDNN version 92800
+I0000 00:00:1795776704.870300    1052 service.cc:153] XLA service 0x7e7c4c0c4180 initialized for platform CUDA (this does not guarantee that XLA will be used). Devices:
+I0000 00:00:1795776704.870328    1052 service.cc:161]   StreamExecutor [0]: NVIDIA L4, Compute Capability 8.9 (Driver: 13.0.0; Runtime: 12.9.0; Toolkit: 12.5.0; DNN: 9.28.0)
+I0000 00:00:1795776704.927048    1049 dump_mlir_util.cc:269] disabling MLIR crash reproducer, set env var `MLIR_CRASH_REPRODUCER_DIRECTORY` to enable.
+I0000 00:00:1795776705.139935    1053 device_compiler.h:208] Compiled cluster using XLA!  This line is logged at most once for the lifetime of the process.
+
+Epoch 1: val_loss improved from inf to 0.02364, saving model to tier3_controls/model_anc2vec_subspace_l4_fp16.h5
+/usr/local/lib/python3.13/dist-packages/tf_keras/src/engine/training.py:3098: UserWarning: You are saving your model as an HDF5 file via `model.save()`. This file format is considered legacy. We recommend using instead the native TF-Keras format, e.g. `model.save('my_model.keras')`.
+  saving_api.save_model(
+2001/2001 - 429s - loss: 0.0244 - val_loss: 0.0236 - 429s/epoch - 214ms/step
+Epoch 2/12
+
+Epoch 2: val_loss improved from 0.02364 to 0.02324, saving model to tier3_controls/model_anc2vec_subspace_l4_fp16.h5
+2001/2001 - 415s - loss: 0.0227 - val_loss: 0.0232 - 415s/epoch - 208ms/step
+Epoch 3/12
+
+Epoch 3: val_loss improved from 0.02324 to 0.02310, saving model to tier3_controls/model_anc2vec_subspace_l4_fp16.h5
+2001/2001 - 415s - loss: 0.0209 - val_loss: 0.0231 - 415s/epoch - 207ms/step
+Epoch 4/12
+
+Epoch 4: val_loss improved from 0.02310 to 0.02297, saving model to tier3_controls/model_anc2vec_subspace_l4_fp16.h5
+2001/2001 - 415s - loss: 0.0196 - val_loss: 0.0230 - 415s/epoch - 207ms/step
+Epoch 5/12
+
+Epoch 5: val_loss improved from 0.02297 to 0.02283, saving model to tier3_controls/model_anc2vec_subspace_l4_fp16.h5
+2001/2001 - 415s - loss: 0.0184 - val_loss: 0.0228 - 415s/epoch - 207ms/step
+Epoch 6/12
+
+Epoch 6: val_loss did not improve from 0.02283
+2001/2001 - 414s - loss: 0.0176 - val_loss: 0.0232 - 414s/epoch - 207ms/step
+Epoch 7/12
+
+Epoch 7: val_loss did not improve from 0.02283
+2001/2001 - 414s - loss: 0.0168 - val_loss: 0.0233 - 414s/epoch - 207ms/step
+Epoch 8/12
+
+Epoch 8: val_loss did not improve from 0.02283
+2001/2001 - 414s - loss: 0.0162 - val_loss: 0.0231 - 414s/epoch - 207ms/step
+Epoch 9/12
+
+Epoch 9: val_loss did not improve from 0.02283
+2001/2001 - 414s - loss: 0.0156 - val_loss: 0.0233 - 414s/epoch - 207ms/step
+Epoch 9: early stopping
+INFO:root:Loading best model
+INFO:root:Evaluating model
+
+ 1/27 [>.............................] - ETA: 14s - loss: 0.0186
+ 2/27 [=>............................] - ETA: 2s - loss: 0.0170 
+ 3/27 [==>...........................] - ETA: 2s - loss: 0.0167
+ 4/27 [===>..........................] - ETA: 2s - loss: 0.0158
+ 5/27 [====>.........................] - ETA: 2s - loss: 0.0156
+ 6/27 [=====>........................] - ETA: 2s - loss: 0.0157
+ 7/27 [======>.......................] - ETA: 2s - loss: 0.0157
+ 8/27 [=======>......................] - ETA: 1s - loss: 0.0156
+ 9/27 [=========>....................] - ETA: 1s - loss: 0.0156
+10/27 [==========>...................] - ETA: 1s - loss: 0.0152
+11/27 [===========>..................] - ETA: 1s - loss: 0.0157
+12/27 [============>.................] - ETA: 1s - loss: 0.0155
+13/27 [=============>................] - ETA: 1s - loss: 0.0156
+14/27 [==============>...............] - ETA: 1s - loss: 0.0158
+15/27 [===============>..............] - ETA: 1s - loss: 0.0159
+16/27 [================>.............] - ETA: 1s - loss: 0.0162
+17/27 [=================>............] - ETA: 1s - loss: 0.0161
+18/27 [===================>..........] - ETA: 0s - loss: 0.0163
+19/27 [====================>.........] - ETA: 0s - loss: 0.0163
+20/27 [=====================>........] - ETA: 0s - loss: 0.0164
+21/27 [======================>.......] - ETA: 0s - loss: 0.0166
+22/27 [=======================>......] - ETA: 0s - loss: 0.0165
+23/27 [========================>.....] - ETA: 0s - loss: 0.0163
+24/27 [=========================>....] - ETA: 0s - loss: 0.0162
+25/27 [==========================>...] - ETA: 0s - loss: 0.0159
+26/27 [===========================>..] - ETA: 0s - loss: 0.0159
+27/27 [==============================] - ETA: 0s - loss: 0.0159
+27/27 [==============================] - 4s 127ms/step - loss: 0.0159
+INFO:root:Test loss 0.015939
+INFO:root:Predicting
+
+ 1/27 [>.............................] - ETA: 13s
+ 3/27 [==>...........................] - ETA: 1s 
+ 4/27 [===>..........................] - ETA: 1s
+ 5/27 [====>.........................] - ETA: 1s
+ 6/27 [=====>........................] - ETA: 1s
+ 7/27 [======>.......................] - ETA: 1s
+ 8/27 [=======>......................] - ETA: 1s
+ 9/27 [=========>....................] - ETA: 1s
+10/27 [==========>...................] - ETA: 1s
+11/27 [===========>..................] - ETA: 1s
+12/27 [============>.................] - ETA: 1s
+13/27 [=============>................] - ETA: 1s
+14/27 [==============>...............] - ETA: 1s
+15/27 [===============>..............] - ETA: 1s
+16/27 [================>.............] - ETA: 1s
+17/27 [=================>............] - ETA: 0s
+18/27 [===================>..........] - ETA: 0s
+19/27 [====================>.........] - ETA: 0s
+20/27 [=====================>........] - ETA: 0s
+21/27 [======================>.......] - ETA: 0s
+22/27 [=======================>......] - ETA: 0s
+23/27 [========================>.....] - ETA: 0s
+24/27 [=========================>....] - ETA: 0s
+25/27 [==========================>...] - ETA: 0s
+26/27 [===========================>..] - ETA: 0s
+27/27 [==============================] - ETA: 0s
+27/27 [==============================] - 3s 98ms/step
+INFO:root:Computing performance:
+INFO:root:ROC AUC: 0.93
+INFO:root:Saving predictions
+
+>>> [11:54:11] python3 deepgoplus.py --load -tsdf data/valid_data.pkl -mf tier3_controls/model_anc2vec_subspace_l4_fp16.h5 -o tier3_controls/valid_predictions_anc2vec_subspace_l4_fp16.pkl -bs 128 --fp16 --head anc2vec --head-mode subspace --normalize-embeddings --bias-init prior
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1795780452.825129   17522 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+I0000 00:00:1795780452.894726   17522 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 AVX512F AVX512_VNNI FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1795780455.174895   17522 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+INFO:tensorflow:Mixed precision compatibility check (mixed_float16): OK
+Your GPU will likely run quickly with dtype policy mixed_float16 as it has compute capability of at least 7.0. Your GPU: NVIDIA L4, compute capability 8.9
+INFO:tensorflow:Mixed precision compatibility check (mixed_float16): OK
+Your GPU will likely run quickly with dtype policy mixed_float16 as it has compute capability of at least 7.0. Your GPU: NVIDIA L4, compute capability 8.9
+W0000 00:00:1795780456.319190   17522 gpu_bfc_allocator.cc:47] Overriding orig_value setting because the TF_FORCE_GPU_ALLOW_GROWTH environment variable is set. Original config value was false.
+I0000 00:00:1795780456.320834   17522 gpu_device.cc:2043] Created device /job:localhost/replica:0/task:0/device:GPU:0 with 20833 MB memory:  -> device: 0, name: NVIDIA L4, pci bus id: 0000:00:03.0, compute capability: 8.9
+INFO:root:Output head: anc2vec mode=subspace embeddings from data/label_emb_anc2vec.npz, shape (6748, 200), trainable=False, unit-length rows=True, bias init=prior, lap_lambda=50.0, lap_topk=16
+INFO:root:Files: model=tier3_controls/model_anc2vec_subspace_l4_fp16.h5 predictions=tier3_controls/valid_predictions_anc2vec_subspace_l4_fp16.pkl log=data/training_anc2vec_norm_prior.csv
+INFO:root:Loading pretrained model
+INFO:root:Evaluating model
+I0000 00:00:1795780463.092285   17522 generator_dataset_op.cc:213] Memory patch applied: M_TRIM_THRESHOLD=128 kb was set.
+E0000 00:00:1795780463.509141   17522 util.cc:131] oneDNN supports DT_HALF only on platforms with AVX-512. Falling back to the default Eigen-based implementation if present.
+I0000 00:00:1795780463.628951   17602 cuda_dnn.cc:461] Loaded cuDNN version 92800
+
+  1/112 [..............................] - ETA: 13:22 - loss: 0.0252
+  2/112 [..............................] - ETA: 20s - loss: 0.0238  
+  3/112 [..............................] - ETA: 20s - loss: 0.0236
+  4/112 [>.............................] - ETA: 20s - loss: 0.0231
+  5/112 [>.............................] - ETA: 20s - loss: 0.0224
+  6/112 [>.............................] - ETA: 20s - loss: 0.0230
+  7/112 [>.............................] - ETA: 20s - loss: 0.0233
+  8/112 [=>............................] - ETA: 20s - loss: 0.0234
+  9/112 [=>............................] - ETA: 19s - loss: 0.0229
+ 10/112 [=>............................] - ETA: 19s - loss: 0.0228
+ 11/112 [=>............................] - ETA: 19s - loss: 0.0228
+ 12/112 [==>...........................] - ETA: 19s - loss: 0.0228
+ 13/112 [==>...........................] - ETA: 19s - loss: 0.0226
+ 14/112 [==>...........................] - ETA: 19s - loss: 0.0225
+ 15/112 [===>..........................] - ETA: 18s - loss: 0.0224
+ 16/112 [===>..........................] - ETA: 18s - loss: 0.0229
+ 17/112 [===>..........................] - ETA: 18s - loss: 0.0229
+ 18/112 [===>..........................] - ETA: 18s - loss: 0.0228
+ 19/112 [====>.........................] - ETA: 18s - loss: 0.0230
+ 20/112 [====>.........................] - ETA: 17s - loss: 0.0230
+ 21/112 [====>.........................] - ETA: 17s - loss: 0.0230
+ 22/112 [====>.........................] - ETA: 17s - loss: 0.0230
+ 23/112 [=====>........................] - ETA: 17s - loss: 0.0229
+ 24/112 [=====>........................] - ETA: 17s - loss: 0.0229
+ 25/112 [=====>........................] - ETA: 16s - loss: 0.0228
+ 26/112 [=====>........................] - ETA: 16s - loss: 0.0228
+ 27/112 [======>.......................] - ETA: 16s - loss: 0.0228
+ 28/112 [======>.......................] - ETA: 16s - loss: 0.0229
+ 29/112 [======>.......................] - ETA: 16s - loss: 0.0229
+ 30/112 [=======>......................] - ETA: 15s - loss: 0.0229
+ 31/112 [=======>......................] - ETA: 15s - loss: 0.0231
+ 32/112 [=======>......................] - ETA: 15s - loss: 0.0230
+ 33/112 [=======>......................] - ETA: 15s - loss: 0.0230
+ 34/112 [========>.....................] - ETA: 15s - loss: 0.0229
+ 35/112 [========>.....................] - ETA: 15s - loss: 0.0229
+ 36/112 [========>.....................] - ETA: 14s - loss: 0.0229
+ 37/112 [========>.....................] - ETA: 14s - loss: 0.0230
+ 38/112 [=========>....................] - ETA: 14s - loss: 0.0230
+ 39/112 [=========>....................] - ETA: 14s - loss: 0.0230
+ 40/112 [=========>....................] - ETA: 14s - loss: 0.0230
+ 41/112 [=========>....................] - ETA: 13s - loss: 0.0231
+ 42/112 [==========>...................] - ETA: 13s - loss: 0.0231
+ 43/112 [==========>...................] - ETA: 13s - loss: 0.0231
+ 44/112 [==========>...................] - ETA: 13s - loss: 0.0231
+ 45/112 [===========>..................] - ETA: 13s - loss: 0.0231
+ 46/112 [===========>..................] - ETA: 12s - loss: 0.0230
+ 47/112 [===========>..................] - ETA: 12s - loss: 0.0231
+ 48/112 [===========>..................] - ETA: 12s - loss: 0.0230
+ 49/112 [============>.................] - ETA: 12s - loss: 0.0230
+ 50/112 [============>.................] - ETA: 12s - loss: 0.0230
+ 51/112 [============>.................] - ETA: 11s - loss: 0.0229
+ 52/112 [============>.................] - ETA: 11s - loss: 0.0229
+ 53/112 [=============>................] - ETA: 11s - loss: 0.0229
+ 54/112 [=============>................] - ETA: 11s - loss: 0.0228
+ 55/112 [=============>................] - ETA: 11s - loss: 0.0229
+ 56/112 [==============>...............] - ETA: 10s - loss: 0.0228
+ 57/112 [==============>...............] - ETA: 10s - loss: 0.0228
+ 58/112 [==============>...............] - ETA: 10s - loss: 0.0228
+ 59/112 [==============>...............] - ETA: 10s - loss: 0.0228
+ 60/112 [===============>..............] - ETA: 10s - loss: 0.0228
+ 61/112 [===============>..............] - ETA: 9s - loss: 0.0228 
+ 62/112 [===============>..............] - ETA: 9s - loss: 0.0227
+ 63/112 [===============>..............] - ETA: 9s - loss: 0.0227
+ 64/112 [================>.............] - ETA: 9s - loss: 0.0227
+ 65/112 [================>.............] - ETA: 9s - loss: 0.0228
+ 66/112 [================>.............] - ETA: 9s - loss: 0.0229
+ 67/112 [================>.............] - ETA: 8s - loss: 0.0229
+ 68/112 [=================>............] - ETA: 8s - loss: 0.0229
+ 69/112 [=================>............] - ETA: 8s - loss: 0.0229
+ 70/112 [=================>............] - ETA: 8s - loss: 0.0230
+ 71/112 [==================>...........] - ETA: 8s - loss: 0.0229
+ 72/112 [==================>...........] - ETA: 7s - loss: 0.0230
+ 73/112 [==================>...........] - ETA: 7s - loss: 0.0229
+ 74/112 [==================>...........] - ETA: 7s - loss: 0.0230
+ 75/112 [===================>..........] - ETA: 7s - loss: 0.0230
+ 76/112 [===================>..........] - ETA: 7s - loss: 0.0230
+ 77/112 [===================>..........] - ETA: 6s - loss: 0.0230
+ 78/112 [===================>..........] - ETA: 6s - loss: 0.0230
+ 79/112 [====================>.........] - ETA: 6s - loss: 0.0230
+ 80/112 [====================>.........] - ETA: 6s - loss: 0.0230
+ 81/112 [====================>.........] - ETA: 6s - loss: 0.0230
+ 82/112 [====================>.........] - ETA: 5s - loss: 0.0230
+ 83/112 [=====================>........] - ETA: 5s - loss: 0.0229
+ 84/112 [=====================>........] - ETA: 5s - loss: 0.0230
+ 85/112 [=====================>........] - ETA: 5s - loss: 0.0230
+ 86/112 [======================>.......] - ETA: 5s - loss: 0.0230
+ 87/112 [======================>.......] - ETA: 4s - loss: 0.0230
+ 88/112 [======================>.......] - ETA: 4s - loss: 0.0230
+ 89/112 [======================>.......] - ETA: 4s - loss: 0.0229
+ 90/112 [=======================>......] - ETA: 4s - loss: 0.0229
+ 91/112 [=======================>......] - ETA: 4s - loss: 0.0229
+ 92/112 [=======================>......] - ETA: 3s - loss: 0.0229
+ 93/112 [=======================>......] - ETA: 3s - loss: 0.0229
+ 94/112 [========================>.....] - ETA: 3s - loss: 0.0229
+ 95/112 [========================>.....] - ETA: 3s - loss: 0.0229
+ 96/112 [========================>.....] - ETA: 3s - loss: 0.0229
+ 97/112 [========================>.....] - ETA: 2s - loss: 0.0229
+ 98/112 [=========================>....] - ETA: 2s - loss: 0.0229
+ 99/112 [=========================>....] - ETA: 2s - loss: 0.0229
+100/112 [=========================>....] - ETA: 2s - loss: 0.0229
+101/112 [==========================>...] - ETA: 2s - loss: 0.0229
+102/112 [==========================>...] - ETA: 1s - loss: 0.0229
+103/112 [==========================>...] - ETA: 1s - loss: 0.0228
+104/112 [==========================>...] - ETA: 1s - loss: 0.0229
+105/112 [===========================>..] - ETA: 1s - loss: 0.0229
+106/112 [===========================>..] - ETA: 1s - loss: 0.0229
+107/112 [===========================>..] - ETA: 0s - loss: 0.0229
+108/112 [===========================>..] - ETA: 0s - loss: 0.0229
+109/112 [============================>.] - ETA: 0s - loss: 0.0229
+110/112 [============================>.] - ETA: 0s - loss: 0.0228
+111/112 [============================>.] - ETA: 0s - loss: 0.0228
+112/112 [==============================] - ETA: 0s - loss: 0.0228
+112/112 [==============================] - 30s 204ms/step - loss: 0.0228
+INFO:root:Test loss 0.022831
+INFO:root:Predicting
+
+  1/112 [..............................] - ETA: 1:10
+  3/112 [..............................] - ETA: 11s 
+  4/112 [>.............................] - ETA: 14s
+  5/112 [>.............................] - ETA: 15s
+  6/112 [>.............................] - ETA: 16s
+  7/112 [>.............................] - ETA: 17s
+  8/112 [=>............................] - ETA: 17s
+  9/112 [=>............................] - ETA: 17s
+ 10/112 [=>............................] - ETA: 17s
+ 11/112 [=>............................] - ETA: 17s
+ 12/112 [==>...........................] - ETA: 17s
+ 13/112 [==>...........................] - ETA: 17s
+ 14/112 [==>...........................] - ETA: 17s
+ 15/112 [===>..........................] - ETA: 17s
+ 16/112 [===>..........................] - ETA: 17s
+ 17/112 [===>..........................] - ETA: 17s
+ 18/112 [===>..........................] - ETA: 17s
+ 19/112 [====>.........................] - ETA: 17s
+ 20/112 [====>.........................] - ETA: 17s
+ 21/112 [====>.........................] - ETA: 16s
+ 22/112 [====>.........................] - ETA: 16s
+ 23/112 [=====>........................] - ETA: 16s
+ 24/112 [=====>........................] - ETA: 16s
+ 25/112 [=====>........................] - ETA: 16s
+ 26/112 [=====>........................] - ETA: 16s
+ 27/112 [======>.......................] - ETA: 16s
+ 28/112 [======>.......................] - ETA: 15s
+ 29/112 [======>.......................] - ETA: 15s
+ 30/112 [=======>......................] - ETA: 15s
+ 31/112 [=======>......................] - ETA: 15s
+ 32/112 [=======>......................] - ETA: 15s
+ 33/112 [=======>......................] - ETA: 15s
+ 34/112 [========>.....................] - ETA: 14s
+ 35/112 [========>.....................] - ETA: 14s
+ 36/112 [========>.....................] - ETA: 14s
+ 37/112 [========>.....................] - ETA: 14s
+ 38/112 [=========>....................] - ETA: 14s
+ 39/112 [=========>....................] - ETA: 13s
+ 40/112 [=========>....................] - ETA: 13s
+ 41/112 [=========>....................] - ETA: 13s
+ 42/112 [==========>...................] - ETA: 13s
+ 43/112 [==========>...................] - ETA: 13s
+ 44/112 [==========>...................] - ETA: 13s
+ 45/112 [===========>..................] - ETA: 12s
+ 46/112 [===========>..................] - ETA: 12s
+ 47/112 [===========>..................] - ETA: 12s
+ 48/112 [===========>..................] - ETA: 12s
+ 49/112 [============>.................] - ETA: 12s
+ 50/112 [============>.................] - ETA: 11s
+ 51/112 [============>.................] - ETA: 11s
+ 52/112 [============>.................] - ETA: 11s
+ 53/112 [=============>................] - ETA: 11s
+ 54/112 [=============>................] - ETA: 11s
+ 55/112 [=============>................] - ETA: 10s
+ 56/112 [==============>...............] - ETA: 10s
+ 57/112 [==============>...............] - ETA: 10s
+ 58/112 [==============>...............] - ETA: 10s
+ 59/112 [==============>...............] - ETA: 10s
+ 60/112 [===============>..............] - ETA: 10s
+ 61/112 [===============>..............] - ETA: 9s 
+ 62/112 [===============>..............] - ETA: 9s
+ 63/112 [===============>..............] - ETA: 9s
+ 64/112 [================>.............] - ETA: 9s
+ 65/112 [================>.............] - ETA: 9s
+ 66/112 [================>.............] - ETA: 8s
+ 67/112 [================>.............] - ETA: 8s
+ 68/112 [=================>............] - ETA: 8s
+ 69/112 [=================>............] - ETA: 8s
+ 70/112 [=================>............] - ETA: 8s
+ 71/112 [==================>...........] - ETA: 7s
+ 72/112 [==================>...........] - ETA: 7s
+ 73/112 [==================>...........] - ETA: 7s
+ 74/112 [==================>...........] - ETA: 7s
+ 75/112 [===================>..........] - ETA: 7s
+ 76/112 [===================>..........] - ETA: 6s
+ 77/112 [===================>..........] - ETA: 6s
+ 78/112 [===================>..........] - ETA: 6s
+ 79/112 [====================>.........] - ETA: 6s
+ 80/112 [====================>.........] - ETA: 6s
+ 81/112 [====================>.........] - ETA: 5s
+ 82/112 [====================>.........] - ETA: 5s
+ 83/112 [=====================>........] - ETA: 5s
+ 84/112 [=====================>........] - ETA: 5s
+ 85/112 [=====================>........] - ETA: 5s
+ 86/112 [======================>.......] - ETA: 5s
+ 87/112 [======================>.......] - ETA: 4s
+ 88/112 [======================>.......] - ETA: 4s
+ 89/112 [======================>.......] - ETA: 4s
+ 90/112 [=======================>......] - ETA: 4s
+ 91/112 [=======================>......] - ETA: 4s
+ 92/112 [=======================>......] - ETA: 3s
+ 93/112 [=======================>......] - ETA: 3s
+ 94/112 [========================>.....] - ETA: 3s
+ 95/112 [========================>.....] - ETA: 3s
+ 96/112 [========================>.....] - ETA: 3s
+ 97/112 [========================>.....] - ETA: 2s
+ 98/112 [=========================>....] - ETA: 2s
+ 99/112 [=========================>....] - ETA: 2s
+100/112 [=========================>....] - ETA: 2s
+101/112 [==========================>...] - ETA: 2s
+102/112 [==========================>...] - ETA: 1s
+103/112 [==========================>...] - ETA: 1s
+104/112 [==========================>...] - ETA: 1s
+105/112 [===========================>..] - ETA: 1s
+106/112 [===========================>..] - ETA: 1s
+107/112 [===========================>..] - ETA: 0s
+108/112 [===========================>..] - ETA: 0s
+109/112 [============================>.] - ETA: 0s
+110/112 [============================>.] - ETA: 0s
+111/112 [============================>.] - ETA: 0s
+112/112 [==============================] - ETA: 0s
+112/112 [==============================] - 22s 194ms/step
+INFO:root:Computing performance:
+INFO:root:ROC AUC: 0.93
+INFO:root:Saving predictions

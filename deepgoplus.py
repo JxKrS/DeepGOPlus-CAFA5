@@ -115,11 +115,14 @@ tf.config.set_soft_device_placement(True)
 @ck.option(
     '--fp16', is_flag=True,
     help='Use mixed_float16 Tensor Core compute with float32 output head')
+@ck.option(
+    '--mask-roots', is_flag=True,
+    help='Laplacian head only: the 3 GO roots can never be neighbors in the semantic kNN graph')
 def main(go_file, train_data_file, test_data_file, terms_file, model_file,
          out_file, split, batch_size, epochs, load, logger_file, threshold,
          device, params_index, head, label_emb_file, trainable_embeddings, seed,
          normalize_embeddings, bias_init, head_mode, lap_lambda, lap_topk,
-         patience, fp16):
+         patience, fp16, mask_roots):
     if seed >= 0:
         tf.keras.utils.set_random_seed(seed)
     if fp16:
@@ -150,6 +153,10 @@ def main(go_file, train_data_file, test_data_file, terms_file, model_file,
     add_head_params(params, head, label_emb_file, terms, train_df,
                     trainable_embeddings, normalize_embeddings, bias_init,
                     head_mode=head_mode, lap_lambda=lap_lambda, lap_topk=lap_topk)
+    if mask_roots and head != 'dense' and head_mode == 'laplacian':
+        root_ids = set(FUNC_DICT.values())
+        params['lap_mask_cols'] = [i for i, t in enumerate(terms) if str(t) in root_ids]
+        logging.info('Masking GO roots in semantic kNN graph, columns %s', params['lap_mask_cols'])
     if head != 'dense' or bias_init != 'zeros':
         # variants never overwrite the baseline files (data/model.h5, predictions.pkl, training.csv)
         tag = head_tag(head, trainable_embeddings, normalize_embeddings, bias_init,
@@ -330,6 +337,7 @@ def create_model(nb_classes, params):
                 bias_init=params.get('bias_init'),
                 topk=params.get('lap_topk', 16),
                 lap_lambda=params.get('lap_lambda', 50.0),
+                mask_cols=params.get('lap_mask_cols'),
                 dtype='float32',
                 name='dense_out')(net)
         else:

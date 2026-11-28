@@ -63,6 +63,7 @@ class LabelEmbeddingOutput(tf.keras.layers.Layer):
         super().build(input_shape)
 
     def call(self, x):
+        x = tf.cast(x, tf.float32)                                    # safe under mixed_float16
         p = tf.matmul(x, self.proj)                                   # (batch, dim)
         logits = tf.matmul(p, self.term_emb, transpose_b=True) + self.bias
         return tf.sigmoid(logits)
@@ -128,13 +129,19 @@ def adaptive_class_weights(annotation_lists, terms, power=0.85):
     return w.astype(np.float32)
 
 
-def build_semantic_knn(embeddings, topk=16):
-    """Build row-normalized top-k positive cosine similarity SparseTensor from centered embeddings."""
+def build_semantic_knn(embeddings, topk=16, mask_cols=None):
+    """Build row-normalized top-k positive cosine similarity SparseTensor from centered embeddings.
+
+    mask_cols (optional): column indices that can never be selected as a neighbor (e.g. GO roots).
+    Default None keeps the original behavior exactly.
+    """
     E = embeddings.astype(np.float32)
     E_c = E - E.mean(axis=0, keepdims=True)
     E_cn = E_c / np.maximum(np.linalg.norm(E_c, axis=1, keepdims=True), 1e-9)
     sim = E_cn @ E_cn.T
     np.fill_diagonal(sim, -1.0)
+    if mask_cols is not None and len(mask_cols) > 0:
+        sim[:, list(mask_cols)] = -np.inf
     k = min(int(topk), E.shape[0] - 1)
     idx = np.argpartition(-sim, k, axis=1)[:, :k]
     rows = np.repeat(np.arange(E.shape[0]), k)
@@ -166,7 +173,7 @@ class SemanticLaplacianOutput(tf.keras.layers.Layer):
     """
 
     def __init__(self, n_terms, embeddings=None, class_weights=None, bias_init=None,
-                 topk=16, lap_lambda=40.0, **kwargs):
+                 topk=16, lap_lambda=40.0, mask_cols=None, **kwargs):
         super().__init__(**kwargs)
         self.n_terms = int(n_terms)
         self.topk = int(topk)
@@ -174,7 +181,8 @@ class SemanticLaplacianOutput(tf.keras.layers.Layer):
         self._embeddings = embeddings
         self._class_weights = class_weights
         self._bias_init = bias_init
-        self.S_sp = build_semantic_knn(embeddings, topk=self.topk) if embeddings is not None else None
+        self.S_sp = (build_semantic_knn(embeddings, topk=self.topk, mask_cols=mask_cols)
+                     if embeddings is not None else None)
         if class_weights is not None:
             cw = np.asarray(class_weights, dtype=np.float32).reshape(self.n_terms, 1)
             self.cw = tf.constant(cw, dtype=tf.float32)
