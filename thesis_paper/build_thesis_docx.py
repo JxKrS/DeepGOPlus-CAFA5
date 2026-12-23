@@ -37,13 +37,14 @@ import argparse
 import copy
 import json
 import re
+import os
 import shutil
 import subprocess
 import sys
 import tempfile
 import unicodedata
 from pathlib import Path
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 try:
     from lxml import etree
@@ -52,11 +53,59 @@ try:
     from docx.oxml import OxmlElement, parse_xml
     from docx.oxml.ns import nsdecls, qn
     from docx.shared import Pt
+    HAS_DOCX_DEPS = True
+    _DOCX_IMPORT_ERR: Optional[Exception] = None
 except ImportError as exc:
-    sys.exit(
-        "ERROR: python-docx and lxml are required. Install them with:\n"
-        "    pip install python-docx lxml\n"
-        f"(Details: {exc})"
+    HAS_DOCX_DEPS = False
+    _DOCX_IMPORT_ERR = exc
+    Document = Any  # type: ignore[misc,assignment]
+
+
+def require_docx_dependencies() -> None:
+    if not HAS_DOCX_DEPS:
+        sys.stderr.write(
+            "ERROR: python-docx and lxml are required to build or inspect .docx files.\n"
+            "Install them in your build environment with:\n"
+            "    pip install python-docx lxml\n"
+            f"(Import details: {_DOCX_IMPORT_ERR})\n"
+        )
+        sys.exit(1)
+
+
+def detect_native_pandoc(requested: str = "pandoc") -> str:
+    """Locate a native Linux/WSL2/conda `pandoc` executable (rejecting Windows `/mnt/*/*.exe` binaries)."""
+    req_path = Path(requested)
+    candidates: List[str] = []
+    if req_path.is_file() and os.access(str(req_path), os.X_OK):
+        candidates.append(str(req_path.resolve()))
+    else:
+        for d in os.environ.get("PATH", "").split(os.pathsep):
+            if not d:
+                continue
+            cand = Path(d) / requested
+            if cand.is_file() and os.access(str(cand), os.X_OK):
+                candidates.append(str(cand))
+        conda_prefix = os.environ.get("CONDA_PREFIX")
+        if conda_prefix:
+            c_bin = Path(conda_prefix) / "bin" / "pandoc"
+            if c_bin.is_file() and os.access(str(c_bin), os.X_OK):
+                candidates.append(str(c_bin))
+
+    win_exes: List[str] = []
+    for c in candidates:
+        if c.lower().endswith(".exe") or c.startswith("/mnt/"):
+            win_exes.append(c)
+        else:
+            return c
+
+    if win_exes:
+        raise RuntimeError(
+            f"Native Linux/WSL2 'pandoc' not found; only Windows executable(s) {win_exes} were found on PATH, "
+            "which cannot resolve WSL2 POSIX temporary paths (/tmp/*). Install native WSL2/conda pandoc."
+        )
+    raise RuntimeError(
+        f"Pandoc executable '{requested}' not found in native WSL2/Linux PATH or CONDA_PREFIX.\n"
+        "Install native Linux Pandoc (https://pandoc.org/installing.html) before building .docx."
     )
 
 
@@ -699,6 +748,7 @@ def fix_heading_numbering_spacing(doc: Document, h1_style: str = "Heading 1") ->
 
 
 def inspect_template(template_path: Path, body_anchor: str) -> None:
+    require_docx_dependencies()
     doc = Document(str(template_path))
     print(f"=== Inspecting Template: {template_path} ===")
     print(f"Paragraphs: {len(doc.paragraphs)} | Tables: {len(doc.tables)} | Sections: {len(doc.sections)}")
@@ -751,7 +801,7 @@ def inspect_template(template_path: Path, body_anchor: str) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Optional Auto-Fill Helpers (count_output.txt & metadata/alphas_validation_*.json)
+# Optional Auto-Fill Helper (metadata/alphas_validation_*.json)
 # ---------------------------------------------------------------------------
 def autofill_alphas(md: str, alphas_dir: Optional[Path]) -> str:
     if alphas_dir is None or not alphas_dir.is_dir():
@@ -775,27 +825,6 @@ def autofill_alphas(md: str, alphas_dir: Optional[Path]) -> str:
                     pass
         out_lines.append(line)
     return "\n".join(out_lines)
-
-
-def autofill_counts(md: str, count_file: Optional[Path]) -> str:
-    if count_file is None or not count_file.is_file():
-        return md
-    txt = count_file.read_text(encoding="utf-8", errors="ignore")
-    hdr = re.search(r"\[\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\]", txt)
-    if hdr:
-        for num in (hdr.group(1), hdr.group(2), hdr.group(3)):
-            md = md.replace("[Insert from count_output.txt]", f"{int(num):,}", 1)
-        return md
-    tr = re.search(r"(?:train(?:_part)?|training)[^0-9\n]{0,25}(\d[\d,]*)", txt, flags=re.IGNORECASE)
-    va = re.search(r"(?:valid(?:ation)?)[^0-9\n]{0,25}(\d[\d,]*)", txt, flags=re.IGNORECASE)
-    te = re.search(r"(?:test)[^0-9\n]{0,25}(\d[\d,]*)", txt, flags=re.IGNORECASE)
-    if tr:
-        md = md.replace("[Insert from count_output.txt]", tr.group(1), 1)
-    if va:
-        md = md.replace("[Insert from count_output.txt]", va.group(1), 1)
-    if te:
-        md = md.replace("[Insert from count_output.txt]", te.group(1), 1)
-    return md
 
 
 # ---------------------------------------------------------------------------
@@ -957,17 +986,34 @@ def strip_duplicate_heading_prefixes(
     return "\n".join(out_lines)
 
 
-def filter_missing_images(md: str, base_dir: Path, warnings: List[str]) -> str:
-    """Warn cleanly if a referenced figure PNG has not been generated yet."""
+def filter_missing_images(
+    md: str,
+    base_dir: Path,
+    warnings: List[str],
+    allow_missing_figures: bool = False,
+) -> str:
+    """Fail fast with exit code 1 on missing figure PNGs unless `allow_missing_figures=True` (HIGH-04 fix)."""
+    missing_paths: List[str] = []
+
     def repl(m: re.Match) -> str:
         img_rel = m.group(1).strip()
         img_path = (base_dir / img_rel) if not Path(img_rel).is_absolute() else Path(img_rel)
         if img_path.is_file():
             return m.group(0)
-        warnings.append(f"Missing figure image '{img_rel}'. Run: python generate_thesis_figures.py")
-        return f"*[Missing figure image: {img_rel} — run `python generate_thesis_figures.py` before building]*"
+        missing_paths.append(str(img_path))
+        warnings.append(f"Missing figure image '{img_rel}'. Run: python thesis_paper/generate_thesis_figures.py")
+        return f"*[Missing figure image: {img_rel} — run `python thesis_paper/generate_thesis_figures.py` before building]*"
 
-    return re.sub(r"!\[[^\]]*\]\(([^)]+)\)", repl, md)
+    rewritten = re.sub(r"!\[[^\]]*\]\(([^)]+)\)", repl, md)
+    if missing_paths and not allow_missing_figures:
+        sys.stderr.write(
+            "ERROR: Missing required figure PNG(s) referenced in Markdown:\n"
+            + "\n".join(f"  - {p}" for p in missing_paths)
+            + "\nGenerate figures first with `python thesis_paper/generate_thesis_figures.py` "
+              "(or pass `--allow-missing-figures` to explicitly allow placeholder text).\n"
+        )
+        sys.exit(1)
+    return rewritten
 
 
 def prepare_markdown_sections(
@@ -977,12 +1023,15 @@ def prepare_markdown_sections(
     strip_h1: bool,
     strip_h2: bool,
     strip_h3: bool,
-    count_file: Optional[Path] = None,
     alphas_dir: Optional[Path] = None,
     sort_refs_alpha: bool = False,
+    allow_missing_figures: bool = False,
 ) -> Tuple[Optional[str], Optional[str], str, Optional[str], Optional[str], List[str]]:
-    """Combine and normalize Markdown sections. Chapter page breaks are applied via
-    native <w:pageBreakBefore/> on Heading 1 (Chapters 2-6) rather than raw break paragraphs."""
+    """Combine and normalize Markdown sections.
+
+    HIGH-04 fix: Unconditionally strips `# ABSTRACT` (and `# ACKNOWLEDGMENTS`) from `chapters_md`
+    even when `extract_abstract=False`, so `# ABSTRACT` can NEVER leak into body chapters as Chapter 1.
+    """
     ack_md: Optional[str] = None
     abstract_md: Optional[str] = None
     references_blocks: List[str] = []
@@ -994,7 +1043,6 @@ def prepare_markdown_sections(
         if not path.is_file():
             raise FileNotFoundError(f"Markdown chapter file not found: {path}")
         raw = path.read_text(encoding="utf-8").strip()
-        raw = autofill_counts(raw, count_file)
         raw = autofill_alphas(raw, alphas_dir)
 
         for h4 in re.findall(r"^####\s+(.+)$", raw, flags=re.MULTILINE):
@@ -1011,16 +1059,16 @@ def prepare_markdown_sections(
             raw = (raw[: ack_match.start()] + raw[ack_match.end() :]).strip()
             raw = re.sub(r"^---\s*\n+", "", raw).strip()
 
-        if extract_abstract and abstract_md is None:
-            abs_match = re.search(
-                r"^#\s+ABSTRACT\s*\n(.*?)(?=\n---\s*\n|\n#\s+Chapter\s+1\b|\Z)",
-                raw,
-                flags=re.IGNORECASE | re.DOTALL,
-            )
-            if abs_match:
+        abs_match = re.search(
+            r"^#\s+ABSTRACT\s*\n(.*?)(?=\n---\s*\n|\n#\s+Chapter\s+1\b|\Z)",
+            raw,
+            flags=re.IGNORECASE | re.DOTALL,
+        )
+        if abs_match:
+            if extract_abstract and abstract_md is None:
                 abstract_md = clean_inline_code_for_thesis(abs_match.group(1).strip())
-                raw = (raw[: abs_match.start()] + raw[abs_match.end() :]).strip()
-                raw = re.sub(r"^---\s*\n+", "", raw).strip()
+            raw = (raw[: abs_match.start()] + raw[abs_match.end() :]).strip()
+            raw = re.sub(r"^---\s*\n+", "", raw).strip()
 
         ref_match = re.search(
             r"^##\s+References(?:\s*\(IEEE Format\))?\s*\n(.*?)(?=\n#\s+|\Z)",
@@ -1044,7 +1092,9 @@ def prepare_markdown_sections(
         raw = re.sub(r"(?:^|\n)---[ \t]*(?=\n|\Z)", "\n\n", raw).strip()
         raw = ensure_blank_lines_before_lists(raw)
         raw = clean_inline_code_for_thesis(raw)
-        raw = filter_missing_images(raw, path.parent, warnings)
+        raw = filter_missing_images(
+            raw, path.parent, warnings, allow_missing_figures=allow_missing_figures
+        )
         raw = strip_duplicate_heading_prefixes(raw, strip_h1, strip_h2, strip_h3)
 
         if raw:
@@ -1072,18 +1122,14 @@ def compile_markdown_with_pandoc(
     resource_path: Path,
     pandoc_bin: str = "pandoc",
 ) -> None:
-    if shutil.which(pandoc_bin) is None:
-        raise RuntimeError(
-            f"Pandoc executable '{pandoc_bin}' not found on PATH.\n"
-            "Install Pandoc: https://pandoc.org/installing.html"
-        )
+    resolved_pandoc = detect_native_pandoc(pandoc_bin)
 
     with tempfile.NamedTemporaryFile("w", suffix=".md", encoding="utf-8", delete=False) as tmp_md:
         tmp_md.write(markdown_text)
         tmp_md_path = Path(tmp_md.name)
 
     cmd = [
-        pandoc_bin,
+        resolved_pandoc,
         str(tmp_md_path),
         "-f",
         "markdown+tex_math_dollars+pipe_tables+superscript+subscript+strikeout+raw_attribute",
@@ -2047,6 +2093,9 @@ def configure_update_fields_on_open(doc: Document, enable: bool = False) -> None
 
 
 def build_thesis(args: argparse.Namespace) -> None:
+    require_docx_dependencies()
+    resolved_pandoc = detect_native_pandoc(args.pandoc_bin)
+    args.pandoc_bin = resolved_pandoc
     master_doc = Document(str(args.template))
     typo_fixes = fix_uit_template_typos(master_doc)
     if typo_fixes:
@@ -2077,9 +2126,9 @@ def build_thesis(args: argparse.Namespace) -> None:
         strip_h1=strip_h1,
         strip_h2=strip_h2,
         strip_h3=strip_h3,
-        count_file=args.count_file,
         alphas_dir=args.alphas_dir,
         sort_refs_alpha=args.sort_refs_alpha,
+        allow_missing_figures=args.allow_missing_figures,
     )
     for w in warnings:
         print(f"[AUDIT WARN] {w}")
@@ -2225,22 +2274,29 @@ def build_thesis(args: argparse.Namespace) -> None:
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
-def parse_args() -> argparse.Namespace:
+def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
+    script_dir = Path(__file__).resolve().parent
+    default_template = Path("thesis_paper/Draft thesis.docx")
+    if not default_template.is_file() and (script_dir / "Draft thesis.docx").is_file():
+        default_template = script_dir / "Draft thesis.docx"
+
+    default_chapters = [
+        script_dir / "chapter1_abstract_and_intro.md",
+        script_dir / "chapter2_overview_and_literature_review.md",
+        script_dir / "chapter3_methodology_and_setup.md",
+        script_dir / "chapter5_results_discussion_conclusion.md",
+    ]
+
     ap = argparse.ArgumentParser(
         description="Build a UIT-formatted Word thesis (.docx) from Markdown chapters while preserving all template styles."
     )
-    ap.add_argument("--template", type=Path, default=Path("Draft thesis.docx"), help="Path to UIT template .docx.")
+    ap.add_argument("--template", type=Path, default=default_template, help="Path to UIT template .docx (default: thesis_paper/Draft thesis.docx).")
     ap.add_argument("--output", type=Path, default=Path("LuuMinhChu_Capstone_Thesis_2026.docx"), help="Output .docx path.")
     ap.add_argument(
         "--chapters",
         type=Path,
         nargs="*",
-        default=[
-            Path("chapter1_abstract_and_intro.md"),
-            Path("chapter2_overview_and_literature_review.md"),
-            Path("chapter3_methodology_and_setup.md"),
-            Path("chapter5_results_discussion_conclusion.md"),
-        ],
+        default=default_chapters,
         help="Ordered list of Markdown chapter files.",
     )
     ap.add_argument(
@@ -2251,33 +2307,53 @@ def parse_args() -> argparse.Namespace:
     )
     ap.add_argument("--update-abstract", action="store_true", help="Replace template ABSTRACT (and ACKNOWLEDGMENTS if present) from Markdown.")
     ap.add_argument("--update-acknowledgments", action="store_true", help="Replace template ACKNOWLEDGMENTS with '# ACKNOWLEDGMENTS' from Markdown.")
+    ap.add_argument("--allow-missing-figures", action="store_true", help="Allow building with placeholder warnings when figure PNGs are absent (default: fail fast).")
+    ap.add_argument("--dry-run-sections", action="store_true", help="Validate Markdown splitting, ABSTRACT stripping, and figure existence without invoking Pandoc/docx.")
     ap.add_argument("--keep-heading-numbers", action="store_true", help="Keep manual heading numbers even if template auto-numbers.")
     ap.add_argument("--sort-refs-alpha", action="store_true", help="Sort IEEE references alphabetically by first author surname (per phu_luc_2) and remap all in-text [n] citations automatically.")
     ap.add_argument("--no-abbreviations", action="store_true", help="Skip inserting LIST OF ABBREVIATIONS before ABSTRACT.")
     ap.add_argument("--font", type=str, default="Times New Roman", help="Uniform thesis font enforced across theme, styles, numbering, and runs (default: Times New Roman).")
     ap.add_argument("--keep-template-fonts", action="store_true", help="Disable automatic uniform font normalization and keep the template's original theme/heading fonts.")
-    ap.add_argument("--count-file", type=Path, default=None, help="Optional path to count_output.txt to auto-fill Table 4.1 protein counts.")
     ap.add_argument("--alphas-dir", type=Path, default=None, help="Optional path to metadata/ folder to auto-fill Appendix A hybrid alpha weights.")
     ap.add_argument("--prompt-update-fields", action="store_true", help="Enable Word updateFields=true (off by default to avoid startup popup).")
     ap.add_argument("--heading1-style", type=str, default=None, help="Override Heading 1 style name.")
     ap.add_argument("--heading2-style", type=str, default=None, help="Override Heading 2 style name.")
     ap.add_argument("--heading3-style", type=str, default=None, help="Override Heading 3 style name.")
-    ap.add_argument("--pandoc-bin", type=str, default="pandoc", help="Path to pandoc executable.")
+    ap.add_argument("--pandoc-bin", type=str, default="pandoc", help="Path to native Linux/WSL2 pandoc executable.")
     ap.add_argument("--inspect-template", action="store_true", help="Inspect template anchors/styles/margins and exit.")
-    return ap.parse_args()
+    return ap.parse_args(argv)
 
 
 def main() -> None:
     args = parse_args()
+    if not args.chapters:
+        sys.exit("ERROR: Provide at least one Markdown file via --chapters.")
+
+    if args.dry_run_sections:
+        _, _, chapters_md, references_md, appendices_md, warnings = prepare_markdown_sections(
+            chapter_paths=args.chapters,
+            extract_acknowledgments=args.update_acknowledgments or args.update_abstract,
+            extract_abstract=args.update_abstract,
+            strip_h1=True,
+            strip_h2=True,
+            strip_h3=True,
+            alphas_dir=args.alphas_dir,
+            sort_refs_alpha=args.sort_refs_alpha,
+            allow_missing_figures=args.allow_missing_figures,
+        )
+        for w in warnings:
+            print(f"[AUDIT WARN] {w}")
+        first_h1 = next((ln for ln in chapters_md.splitlines() if ln.startswith("# ")), "")
+        print(f"[DRY-RUN OK] First body H1='{first_h1}' | chapters_chars={len(chapters_md)} | "
+              f"refs_present={references_md is not None} | app_present={appendices_md is not None}")
+        return
+
     if not args.template.is_file():
         sys.exit(f"ERROR: Template file not found: {args.template}")
 
     if args.inspect_template:
         inspect_template(args.template, args.body_anchor)
         return
-
-    if not args.chapters:
-        sys.exit("ERROR: Provide at least one Markdown file via --chapters.")
 
     try:
         build_thesis(args)

@@ -1,6 +1,0 @@
-Length of test set: 1673
-alpha (bp) = 0.74  from metadata/alphas_validation_cooc_norm_prior.json
-threshold: 0.13
-Smin: 27.515
-Fmax: 0.403
-AUPR: 0.310

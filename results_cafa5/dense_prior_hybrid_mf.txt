@@ -1,6 +1,0 @@
-Length of test set: 1673
-alpha (mf) = 0.54  from metadata/alphas_validation_dense_prior.json
-threshold: 0.12
-Smin: 7.726
-Fmax: 0.598
-AUPR: 0.523

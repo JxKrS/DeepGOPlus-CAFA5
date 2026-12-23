@@ -12,6 +12,8 @@ data/*
 !data/clean_data_stats.json
 data/*.tsv
 data/**/*.tsv
+data/cafa5_eval/*.tsv
+data/cafa5_eval/*.obo
 
 # Binary model checkpoints, embeddings, arrays & serialized objects
 *.h5
@@ -23,6 +25,7 @@ data/**/*.tsv
 *.fa
 *.fasta
 *.res
+*.obo
 *.docx
 tier3_controls/*.npz
 tier3_controls/*.h5
