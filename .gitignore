@@ -1,21 +1,42 @@
+# Quarantine & legacy archive directories
+_archive_quarantine/
 anc2vec_repo/
-data/
 runs/
 pilot/
+overnight/
+backup_before_*/
+results/
+
+# Data directory (heavy binaries/tables ignored; small clean summary JSON allowed)
+data/*
+!data/clean_data_stats.json
+data/*.tsv
+data/**/*.tsv
+
+# Binary model checkpoints, embeddings, arrays & serialized objects
 *.h5
+*.keras
 *.pkl
+*.npz
 *.npy
 *.dmnd
 *.fa
 *.fasta
+*.res
+*.docx
+tier3_controls/*.npz
+tier3_controls/*.h5
+tier3_controls/*.pkl
+
+# Generated figures (unless explicitly force-tracked later)
+thesis_paper/figures/*.png
+
+# Logs, caches & IDE metadata
+*.log
 nohup.out
 __pycache__/
+*.pyc
 .idea/
 *:Zone.Identifier
-encode.log
-overnight/
-backup_before_*/
 *.before_recipe.py
-results/
 Claude-*.md
-pilot_cooc.log
