@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import atexit
+import base64
 import datetime as dt
 import fcntl
 import glob
@@ -32,7 +33,6 @@ import json
 import logging
 import math
 import os
-import queue
 import re
 import shlex
 import shutil
@@ -43,6 +43,7 @@ import tarfile
 import tempfile
 import threading
 import time
+import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -55,6 +56,60 @@ EXPECTED_DIAMOND_ONLY_ALPHAS = {"alphas": {"mf": 1.0, "bp": 1.0, "cc": 1.0}}
 
 UPLOAD_CHUNK_BYTES = 12 * 1024 * 1024    # 12 MiB raw (~16 MiB base64 JSON PUT body)
 DOWNLOAD_CHUNK_BYTES = 16 * 1024 * 1024  # 16 MiB raw (~21.3 MiB base64 JSON GET body)
+
+COLAB_REQUEST_TIMEOUT_SEC = 60
+COLAB_CLI_REQUEST_TIMEOUT_SEC = 300
+REMOTE_POLL_EXEC_TIMEOUT_SEC = 45
+REMOTE_SETUP_EXEC_TIMEOUT_SEC = 90
+LOCAL_EXEC_TIMEOUT_SLACK_SEC = 45
+REMOTE_POLL_INTERVAL_SEC = 30.0
+POLL_FAILURE_RETRY_SLEEP_SEC = 10.0
+MAX_CONSECUTIVE_POLL_FAILURES = 6
+INFLIGHT_CU_CHECK_INTERVAL_SEC = 900.0
+
+BINARY_NO_GZIP_EXTS = (".npz", ".gz", ".zip", ".h5", ".keras")
+TEXT_GZIP_EXTS = (".csv", ".json", ".log", ".txt")
+
+DETACHED_JOB_WRAPPER_SOURCE = """import json, os, signal, subprocess, sys
+
+try:
+    signal.signal(signal.SIGHUP, signal.SIG_IGN)
+except Exception:
+    pass
+
+here = os.path.dirname(os.path.abspath(__file__))
+with open(os.path.join(here, "job_spec.json"), "r", encoding="utf-8") as _sfp:
+    _spec = json.load(_sfp)
+target_argv = _spec["target_argv"]
+exit_path = _spec["exit_path"]
+work_dir = _spec.get("work_dir", "/content/work")
+
+env = os.environ.copy()
+env["PYTHONDONTWRITEBYTECODE"] = "1"
+env["PYTHONUNBUFFERED"] = "1"
+env["TF_CPP_MIN_LOG_LEVEL"] = "1"
+env["TF_USE_LEGACY_KERAS"] = "1"
+
+rc = 1
+try:
+    res = subprocess.run(
+        target_argv,
+        cwd=work_dir,
+        env=env,
+        stdin=subprocess.DEVNULL,
+    )
+    rc = int(res.returncode)
+except BaseException as exc:
+    print(f"[stage2-detached-wrapper] fatal exception: {exc}", file=sys.stderr, flush=True)
+    rc = 1
+finally:
+    tmp_exit = exit_path + ".tmp"
+    with open(tmp_exit, "w", encoding="utf-8") as efp:
+        print(rc, file=efp)
+        efp.flush()
+        os.fsync(efp.fileno())
+    os.replace(tmp_exit, exit_path)
+"""
 
 BUNDLE_DATA_INPUTS = [
     "data/go.obo",
@@ -467,17 +522,106 @@ class Stage2OvernightOrchestrator:
         finally:
             self.release_lock()
 
-    def _run_colab_cli(
-        self, sub_args: List[str], timeout_sec: int = 120, check: bool = True
+    def _build_colab_env(self) -> Dict[str, str]:
+        """Inject explicit kernel handshake and HTTP request timeouts into every colab CLI call."""
+        env = os.environ.copy()
+        env["REQUEST_TIMEOUT"] = str(COLAB_REQUEST_TIMEOUT_SEC)
+        env["COLAB_CLI_REQUEST_TIMEOUT"] = str(COLAB_CLI_REQUEST_TIMEOUT_SEC)
+        env["PYTHONUNBUFFERED"] = "1"
+        return env
+
+    def _run_process_group_captured(
+        self,
+        cmd: List[str],
+        timeout_sec: float,
+        env: Optional[Dict[str, str]] = None,
     ) -> subprocess.CompletedProcess:
-        cmd = [str(self.colab_bin), "--auth=adc"] + sub_args
-        res = subprocess.run(
-            cmd,
-            cwd=self.repo_root,
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            text=True,
-            timeout=timeout_sec,
+        """Execute `cmd` in an isolated process group using disk temp files (never PIPE) and hard UTC killpg."""
+        if timeout_sec <= 0:
+            raise ValueError(f"timeout_sec must be positive, got {timeout_sec}")
+        deadline_utc = time.time() + float(timeout_sec)
+
+        with tempfile.TemporaryFile(mode="w+b") as out_fp, tempfile.TemporaryFile(mode="w+b") as err_fp:
+            proc = subprocess.Popen(
+                cmd,
+                cwd=self.repo_root,
+                env=env,
+                stdin=subprocess.DEVNULL,
+                stdout=out_fp,
+                stderr=err_fp,
+                start_new_session=True,
+                close_fds=True,
+            )
+            timed_out = False
+            try:
+                while True:
+                    if proc.poll() is not None:
+                        break
+                    now_utc = time.time()
+                    if now_utc >= deadline_utc:
+                        timed_out = True
+                        try:
+                            os.killpg(proc.pid, signal.SIGKILL)
+                        except ProcessLookupError:
+                            pass
+                        except OSError:
+                            try:
+                                proc.kill()
+                            except OSError:
+                                pass
+                        proc.wait(timeout=10)
+                        break
+                    time.sleep(min(0.05, max(0.005, deadline_utc - now_utc)))
+            except BaseException:
+                if proc.poll() is None:
+                    try:
+                        os.killpg(proc.pid, signal.SIGKILL)
+                    except OSError:
+                        try:
+                            proc.kill()
+                        except OSError:
+                            pass
+                    try:
+                        proc.wait(timeout=10)
+                    except Exception:
+                        pass
+                raise
+
+            # Reap/terminate any leaked grandchild processes remaining in the process group
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError, OSError):
+                pass
+
+            out_fp.flush()
+            err_fp.flush()
+            out_fp.seek(0)
+            err_fp.seek(0)
+            stdout_str = out_fp.read().decode("utf-8", errors="replace")
+            stderr_str = err_fp.read().decode("utf-8", errors="replace")
+
+        if timed_out:
+            raise subprocess.TimeoutExpired(
+                cmd=cmd,
+                timeout=timeout_sec,
+                output=stdout_str,
+                stderr=stderr_str,
+            )
+        return subprocess.CompletedProcess(
+            args=cmd,
+            returncode=int(proc.returncode if proc.returncode is not None else -9),
+            stdout=stdout_str,
+            stderr=stderr_str,
+        )
+
+    def _run_colab_cli(
+        self, sub_args: List[str], timeout_sec: float = 120.0, check: bool = True
+    ) -> subprocess.CompletedProcess:
+        cmd = [str(self.colab_bin), "--auth=adc"] + list(sub_args)
+        res = self._run_process_group_captured(
+            cmd=cmd,
+            timeout_sec=float(timeout_sec),
+            env=self._build_colab_env(),
         )
         if check and res.returncode != 0:
             raise RuntimeError(
@@ -527,13 +671,14 @@ class Stage2OvernightOrchestrator:
             f"state.client.unassign({endpoint!r}); "
             "print('UNASSIGNED_ORPHAN_OK')"
         )
-        subprocess.run(
-            [str(colab_tool_py), "-c", code],
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            text=True,
-            timeout=60,
-        )
+        try:
+            self._run_process_group_captured(
+                cmd=[str(colab_tool_py), "-c", code],
+                timeout_sec=60.0,
+                env=self._build_colab_env(),
+            )
+        except Exception as exc:
+            self.log.warning("Orphan unassign fallback warning for %s: %s", endpoint, exc)
 
     def teardown_colab_sessions(self, reason: str = "scheduled") -> bool:
         """Terminate all orchestrator Colab sessions (up to 3 retries) and assert 0 active sessions."""
@@ -1023,23 +1168,483 @@ class Stage2OvernightOrchestrator:
         return bundle_path, digest
 
     def _exec_remote_python_snippet(
-        self, session_name: str, code: str, timeout_sec: int = 300
+        self,
+        session_name: str,
+        code: str,
+        remote_timeout_sec: int = REMOTE_POLL_EXEC_TIMEOUT_SEC,
+        timeout_sec: Optional[float] = None,
+        retries: int = 1,
     ) -> str:
+        """Execute a bounded short Python snippet via `colab exec` with finite remote & local timeouts."""
+        if int(remote_timeout_sec) <= 0:
+            raise ValueError(
+                f"remote_timeout_sec must be strictly positive (finite), got {remote_timeout_sec}"
+            )
+        remote_t = int(remote_timeout_sec)
+        max_local_t = float(remote_t + LOCAL_EXEC_TIMEOUT_SLACK_SEC)
+        local_t = max_local_t if timeout_sec is None else min(float(timeout_sec), max_local_t)
+        if local_t <= 0:
+            raise ValueError(f"local timeout_sec must be positive, got {local_t}")
+
         with tempfile.NamedTemporaryFile(
             mode="w", suffix=".py", prefix="stage2_snip_", delete=False, encoding="utf-8"
         ) as tf_py:
             tf_py.write(code)
             script_path = Path(tf_py.name)
+
+        last_err: Optional[Exception] = None
         try:
-            res = self._run_colab_cli(
-                ["exec", "-s", session_name, "--timeout", "0", "-f", str(script_path)],
-                timeout_sec=timeout_sec,
-                check=True,
-            )
-            combined = (res.stdout or "") + "\n" + (res.stderr or "")
-            return combined
+            for attempt in range(1, max(1, int(retries)) + 1):
+                try:
+                    res = self._run_colab_cli(
+                        [
+                            "exec",
+                            "-s",
+                            session_name,
+                            "--timeout",
+                            str(remote_t),
+                            "-f",
+                            str(script_path),
+                        ],
+                        timeout_sec=local_t,
+                        check=True,
+                    )
+                    return (res.stdout or "") + "\n" + (res.stderr or "")
+                except Exception as exc:
+                    last_err = exc
+                    if attempt < retries:
+                        time.sleep(min(10.0, 3.0 * attempt))
+            assert last_err is not None
+            raise last_err
         finally:
             script_path.unlink(missing_ok=True)
+
+    def _kill_remote_detached_job(
+        self, session_name: str, job_dir: str, remote_pid: Optional[int]
+    ) -> None:
+        """Best-effort kill of a detached remote job process group and cleanup of its directory."""
+        kill_code = f"""
+import os, shutil, signal
+
+job_dir = {job_dir!r}
+pid = {remote_pid!r}
+if pid is None:
+    pid_p = os.path.join(job_dir, "job.pid")
+    if os.path.isfile(pid_p):
+        try:
+            pid = int(open(pid_p, "r", encoding="utf-8").read().strip())
+        except Exception:
+            pid = None
+if isinstance(pid, int) and pid > 0:
+    for fn in (lambda p: os.killpg(p, signal.SIGKILL), lambda p: os.kill(p, signal.SIGKILL)):
+        try:
+            fn(pid)
+        except Exception:
+            pass
+shutil.rmtree(job_dir, ignore_errors=True)
+print("__STAGE2_JOB_KILLED__")
+"""
+        try:
+            self._exec_remote_python_snippet(
+                session_name,
+                kill_code,
+                remote_timeout_sec=REMOTE_POLL_EXEC_TIMEOUT_SEC,
+                timeout_sec=60.0,
+                retries=1,
+            )
+        except Exception as exc:
+            self.log.warning("Best-effort kill of remote job %s (pid=%s) warning: %s", job_dir, remote_pid, exc)
+
+    def _launch_and_poll_detached_job(
+        self,
+        session_name: str,
+        timeout_sec: int,
+        job_label: str,
+        argv: Optional[List[str]] = None,
+        inline_python_code: Optional[str] = None,
+        job_log_path: Optional[Path] = None,
+        command_display: str = "",
+        capture_output: bool = False,
+        poll_interval_sec: float = REMOTE_POLL_INTERVAL_SEC,
+        initial_poll_delay_sec: Optional[float] = None,
+        enforce_inflight_cu: bool = True,
+    ) -> str:
+        """Launch a detached process in `/content/stage2_jobs/<job_id>/` and poll via short finite calls."""
+        if (argv is None) == (inline_python_code is None):
+            raise ValueError("Provide exactly one of `argv` or `inline_python_code`.")
+
+        safe_label = re.sub(r"[^A-Za-z0-9_.-]+", "_", job_label).strip("_") or "job"
+        job_id = f"{safe_label}_{int(time.time() * 1000)}_{os.getpid()}_{uuid.uuid4().hex[:6]}"
+        job_dir = f"/content/stage2_jobs/{job_id}"
+        job_start_utc = time.time()
+        last_cu_check_utc = job_start_utc
+
+        launch_code = f"""
+import json, os, subprocess, sys
+
+job_id = {job_id!r}
+job_dir = {job_dir!r}
+argv_in = {argv!r}
+inline_code = {inline_python_code!r}
+
+os.makedirs(job_dir, exist_ok=True)
+os.makedirs("/content/work", exist_ok=True)
+
+pid_path = os.path.join(job_dir, "job.pid")
+log_path = os.path.join(job_dir, "job.log")
+exit_path = os.path.join(job_dir, "job.exit")
+wrapper_path = os.path.join(job_dir, "wrapper.py")
+
+# Idempotency guard if a launch response dropped after spawning
+if os.path.isfile(pid_path):
+    existing_pid = int(open(pid_path, "r", encoding="utf-8").read().strip())
+    print("__STAGE2_JOB_LAUNCHED__=" + json.dumps({{"job_id": job_id, "job_dir": job_dir, "pid": existing_pid, "reused": True}}))
+    raise SystemExit(0)
+
+if inline_code is not None:
+    payload_path = os.path.join(job_dir, "payload.py")
+    with open(payload_path, "w", encoding="utf-8") as pfp:
+        pfp.write(inline_code)
+        pfp.flush()
+        os.fsync(pfp.fileno())
+    target_argv = [sys.executable, "-B", "-u", payload_path]
+else:
+    target_argv = list(argv_in)
+    if target_argv and target_argv[0] in ("python", "python3"):
+        target_argv[0] = sys.executable
+
+spec_path = os.path.join(job_dir, "job_spec.json")
+with open(spec_path, "w", encoding="utf-8") as sfp:
+    json.dump({{"target_argv": target_argv, "exit_path": exit_path, "work_dir": "/content/work"}}, sfp)
+    sfp.flush()
+    os.fsync(sfp.fileno())
+
+wrapper_src = {DETACHED_JOB_WRAPPER_SOURCE!r}
+
+with open(wrapper_path, "w", encoding="utf-8") as wfp:
+    wfp.write(wrapper_src)
+    wfp.flush()
+    os.fsync(wfp.fileno())
+
+open(log_path, "ab").close()
+nohup_bin = "/usr/bin/nohup"
+spawn_cmd = [nohup_bin, sys.executable, "-B", "-u", wrapper_path] if os.path.isfile(nohup_bin) else [sys.executable, "-B", "-u", wrapper_path]
+
+with open(log_path, "ab", buffering=0) as log_fd:
+    proc = subprocess.Popen(
+        spawn_cmd,
+        cwd="/content/work",
+        env=os.environ.copy(),
+        stdin=subprocess.DEVNULL,
+        stdout=log_fd,
+        stderr=subprocess.STDOUT,
+        start_new_session=True,
+        close_fds=True,
+    )
+
+tmp_pid = pid_path + ".tmp"
+with open(tmp_pid, "w", encoding="utf-8") as pfp:
+    pfp.write(f"{{proc.pid}}\\n")
+    pfp.flush()
+    os.fsync(pfp.fileno())
+os.replace(tmp_pid, pid_path)
+
+print("__STAGE2_JOB_LAUNCHED__=" + json.dumps({{"job_id": job_id, "job_dir": job_dir, "pid": int(proc.pid)}}))
+"""
+        if job_log_path is not None:
+            job_log_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(job_log_path, "a", encoding="utf-8") as log_fp:
+                log_fp.write(
+                    f"\n=== [{utc_now_iso()}] START session={session_name} job_id={job_id} "
+                    f"cmd={command_display or safe_label} ===\n"
+                )
+                log_fp.flush()
+
+        launch_t0 = time.time()
+        launch_out = self._exec_remote_python_snippet(
+            session_name,
+            launch_code,
+            remote_timeout_sec=REMOTE_POLL_EXEC_TIMEOUT_SEC,
+            timeout_sec=60.0,
+            retries=2,
+        )
+        launch_dur = time.time() - launch_t0
+        launch_meta: Optional[Dict[str, Any]] = None
+        for line in launch_out.splitlines():
+            if line.startswith("__STAGE2_JOB_LAUNCHED__="):
+                launch_meta = json.loads(line[len("__STAGE2_JOB_LAUNCHED__=") :])
+        if launch_meta is None:
+            raise RuntimeError(
+                f"Failed to launch detached remote job {job_id} on '{session_name}':\n{launch_out[-800:]}"
+            )
+        remote_pid = int(launch_meta["pid"])
+        self.log.info(
+            "Detached job launched: job_id=%s | pid=%d | launch_time=%.2fs | poll_interval=%.1fs | timeout=%ds",
+            job_id,
+            remote_pid,
+            launch_dur,
+            poll_interval_sec,
+            timeout_sec,
+        )
+
+        log_offset = 0
+        captured_chunks: List[bytes] = []
+        consecutive_poll_failures = 0
+        dead_without_exit_polls = 0
+        remote_exit_code: Optional[int] = None
+        next_sleep_sec = (
+            min(5.0, float(poll_interval_sec))
+            if initial_poll_delay_sec is None
+            else max(0.0, float(initial_poll_delay_sec))
+        )
+
+        try:
+            while True:
+                # Sleep in short slices while checking UTC wall-clock deadline
+                if next_sleep_sec > 0.0:
+                    sleep_end = time.time() + next_sleep_sec
+                    while True:
+                        now_utc = time.time()
+                        if (now_utc - job_start_utc) > float(timeout_sec):
+                            break
+                        rem = sleep_end - now_utc
+                        if rem <= 0:
+                            break
+                        time.sleep(min(0.5, rem))
+
+                elapsed_utc = time.time() - job_start_utc
+                if elapsed_utc > float(timeout_sec):
+                    self.log.error(
+                        "Remote job %s (pid=%d) exceeded UTC wall-clock timeout (%.1fs > %ds) — "
+                        "killing remote PID and tearing down Colab session '%s'...",
+                        job_id,
+                        remote_pid,
+                        elapsed_utc,
+                        timeout_sec,
+                        session_name,
+                    )
+                    self._kill_remote_detached_job(session_name, job_dir, remote_pid)
+                    self.teardown_colab_sessions(reason=f"wall_timeout_{job_id}")
+                    raise TimeoutError(
+                        f"Remote job {job_id} exceeded UTC wall-clock timeout of {timeout_sec}s "
+                        f"(elapsed={elapsed_utc:.1f}s): {command_display or safe_label}"
+                    )
+
+                # In-flight CU budget guard every 900s (15 min) during long jobs
+                if (
+                    enforce_inflight_cu
+                    and not self.args.dry_run
+                    and (time.time() - last_cu_check_utc) >= INFLIGHT_CU_CHECK_INTERVAL_SEC
+                ):
+                    try:
+                        self.enforce_cu_budget(
+                            f"inflight_{safe_label}_{int(time.time() - job_start_utc)}s"
+                        )
+                        self.save_progress()
+                    except OrchestratorHalt:
+                        self._kill_remote_detached_job(session_name, job_dir, remote_pid)
+                        self.teardown_colab_sessions(reason=f"cu_budget_halt_{job_id}")
+                        raise
+                    last_cu_check_utc = time.time()
+
+                poll_code = f"""
+import base64, json, os, time
+
+job_dir = {job_dir!r}
+pid = {remote_pid}
+offset = {log_offset}
+max_read = 2 * 1024 * 1024
+
+dir_exists = os.path.isdir(job_dir)
+exit_path = os.path.join(job_dir, "job.exit")
+log_path = os.path.join(job_dir, "job.log")
+
+def _is_pid_alive(target_pid: int) -> bool:
+    try:
+        os.kill(target_pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    stat_p = f"/proc/{{target_pid}}/stat"
+    if os.path.isfile(stat_p):
+        try:
+            raw = open(stat_p, "r", encoding="utf-8").read()
+            rparen = raw.rfind(")")
+            if rparen != -1:
+                parts = raw[rparen + 1 :].split()
+                if parts and parts[0] == "Z":
+                    return False
+        except Exception:
+            pass
+    return True
+
+pid_alive = _is_pid_alive(pid)
+exit_exists = os.path.isfile(exit_path)
+if (not pid_alive) and (not exit_exists) and dir_exists:
+    time.sleep(0.25)
+    exit_exists = os.path.isfile(exit_path)
+
+exit_code = None
+if exit_exists:
+    try:
+        exit_code = int(open(exit_path, "r", encoding="utf-8").read().strip())
+    except Exception:
+        exit_code = 1
+
+log_size = os.path.getsize(log_path) if os.path.isfile(log_path) else 0
+if offset > log_size:
+    offset = 0
+new_bytes = b""
+if log_size > offset:
+    with open(log_path, "rb") as lfp:
+        lfp.seek(offset)
+        new_bytes = lfp.read(max_read)
+new_offset = offset + len(new_bytes)
+has_more = new_offset < log_size
+
+payload = {{
+    "dir_exists": dir_exists,
+    "exit_exists": exit_exists,
+    "exit_code": exit_code,
+    "pid_alive": pid_alive,
+    "new_offset": new_offset,
+    "log_size": log_size,
+    "has_more": has_more,
+    "chunk_b64": base64.b64encode(new_bytes).decode("ascii"),
+}}
+print("__STAGE2_JOB_POLL__=" + json.dumps(payload))
+"""
+                try:
+                    poll_out = self._exec_remote_python_snippet(
+                        session_name,
+                        poll_code,
+                        remote_timeout_sec=REMOTE_POLL_EXEC_TIMEOUT_SEC,
+                        timeout_sec=90.0,
+                        retries=1,
+                    )
+                    poll_info: Optional[Dict[str, Any]] = None
+                    for line in poll_out.splitlines():
+                        if line.startswith("__STAGE2_JOB_POLL__="):
+                            poll_info = json.loads(line[len("__STAGE2_JOB_POLL__=") :])
+                    if poll_info is None:
+                        raise RuntimeError(
+                            f"Poll response missing __STAGE2_JOB_POLL__ marker: {poll_out[-400:]}"
+                        )
+                except Exception as poll_exc:
+                    consecutive_poll_failures += 1
+                    self.log.warning(
+                        "[Poll retry %d/%d] Transient poll failure for %s on '%s' (elapsed=%.1fs): %s "
+                        "— keeping Colab L4 alive and retrying in %.0fs...",
+                        consecutive_poll_failures,
+                        MAX_CONSECUTIVE_POLL_FAILURES,
+                        job_id,
+                        session_name,
+                        time.time() - job_start_utc,
+                        poll_exc,
+                        POLL_FAILURE_RETRY_SLEEP_SEC,
+                    )
+                    if consecutive_poll_failures >= MAX_CONSECUTIVE_POLL_FAILURES:
+                        raise RuntimeError(
+                            f"Remote job {job_id} aborted after {consecutive_poll_failures} "
+                            f"consecutive poll failures: {poll_exc}"
+                        ) from poll_exc
+                    next_sleep_sec = POLL_FAILURE_RETRY_SLEEP_SEC
+                    continue
+
+                # Poll succeeded -> reset consecutive failure counter
+                consecutive_poll_failures = 0
+
+                chunk_raw = base64.b64decode(poll_info["chunk_b64"])
+                if chunk_raw:
+                    log_offset = int(poll_info["new_offset"])
+                    if job_log_path is not None:
+                        with open(job_log_path, "a", encoding="utf-8") as log_fp:
+                            log_fp.write(chunk_raw.decode("utf-8", errors="replace"))
+                            log_fp.flush()
+                    if capture_output:
+                        captured_chunks.append(chunk_raw)
+
+                if not poll_info["dir_exists"]:
+                    raise RuntimeError(
+                        f"Remote job directory {job_dir} vanished on session '{session_name}' (VM reset)"
+                    )
+
+                if poll_info["exit_exists"]:
+                    if poll_info["has_more"]:
+                        next_sleep_sec = 0.0
+                        continue
+                    remote_exit_code = int(poll_info["exit_code"])
+                    break
+
+                if not poll_info["pid_alive"]:
+                    dead_without_exit_polls += 1
+                    if dead_without_exit_polls >= 2:
+                        raise RuntimeError(
+                            f"Remote PID {remote_pid} for {job_id} terminated without writing job.exit "
+                            "(possible OOM kill or abrupt signal)"
+                        )
+                    next_sleep_sec = 2.0
+                    continue
+
+                dead_without_exit_polls = 0
+                next_sleep_sec = 0.0 if poll_info["has_more"] else float(poll_interval_sec)
+
+            total_dur = time.time() - job_start_utc
+            if job_log_path is not None:
+                with open(job_log_path, "a", encoding="utf-8") as log_fp:
+                    log_fp.write(
+                        f"=== [{utc_now_iso()}] END job_id={job_id} pid={remote_pid} "
+                        f"remote_rc={remote_exit_code} wall={total_dur:.2f}s ===\n"
+                    )
+                    log_fp.flush()
+
+            if remote_exit_code != 0:
+                tail_preview = ""
+                if capture_output and captured_chunks:
+                    tail_preview = b"".join(captured_chunks).decode("utf-8", errors="replace")[-800:]
+                raise RuntimeError(
+                    f"Remote command failed (remote_rc={remote_exit_code}, job_id={job_id}): "
+                    f"{command_display or safe_label} "
+                    f"{'(see ' + str(job_log_path) + ')' if job_log_path else tail_preview}"
+                )
+
+            if capture_output:
+                return b"".join(captured_chunks).decode("utf-8", errors="replace")
+            return ""
+        finally:
+            if remote_exit_code is not None:
+                try:
+                    self._exec_remote_python_snippet(
+                        session_name,
+                        f"import shutil; shutil.rmtree({job_dir!r}, ignore_errors=True)",
+                        remote_timeout_sec=REMOTE_POLL_EXEC_TIMEOUT_SEC,
+                        timeout_sec=60.0,
+                        retries=1,
+                    )
+                except Exception:
+                    pass
+
+    def _run_detached_remote_python(
+        self,
+        session_name: str,
+        code: str,
+        job_label: str,
+        timeout_sec: int = 300,
+        poll_interval_sec: float = 2.0,
+        initial_poll_delay_sec: float = 1.0,
+    ) -> str:
+        """Run a multi-second remote Python helper (e.g. download prep or .npz bridge) detached + polled."""
+        return self._launch_and_poll_detached_job(
+            session_name=session_name,
+            timeout_sec=timeout_sec,
+            job_label=job_label,
+            inline_python_code=code,
+            capture_output=True,
+            poll_interval_sec=poll_interval_sec,
+            initial_poll_delay_sec=initial_poll_delay_sec,
+            enforce_inflight_cu=False,
+        )
 
     def chunked_upload(self, session_name: str, local_path: Path, remote_path: str) -> None:
         """Upload `local_path` to `remote_path` in <=12 MiB chunks and verify remote SHA-256."""
@@ -1050,7 +1655,9 @@ class Stage2OvernightOrchestrator:
             self._exec_remote_python_snippet(
                 session_name,
                 f"import os; os.makedirs(os.path.dirname({remote_path!r}) or '/content', exist_ok=True); print('__MKDIR_OK__')",
-                timeout_sec=60,
+                remote_timeout_sec=REMOTE_SETUP_EXEC_TIMEOUT_SEC,
+                timeout_sec=135.0,
+                retries=3,
             )
             for attempt in range(1, 4):
                 try:
@@ -1071,7 +1678,9 @@ class Stage2OvernightOrchestrator:
                     f"h = hashlib.sha256(open({remote_path!r}, 'rb').read()).hexdigest()\n"
                     "print('__UPLOAD_SHA256__=' + h)\n"
                 ),
-                timeout_sec=90,
+                remote_timeout_sec=REMOTE_SETUP_EXEC_TIMEOUT_SEC,
+                timeout_sec=135.0,
+                retries=3,
             )
             if f"__UPLOAD_SHA256__={expected_sha}" not in verify_out:
                 raise RuntimeError(f"Single-file upload SHA-256 mismatch for {remote_path}: {verify_out[-400:]}")
@@ -1087,7 +1696,9 @@ class Stage2OvernightOrchestrator:
                 f"os.makedirs(os.path.dirname({remote_path!r}) or '/content', exist_ok=True)\n"
                 "print('__XFER_INIT_OK__')\n"
             ),
-            timeout_sec=60,
+            remote_timeout_sec=REMOTE_SETUP_EXEC_TIMEOUT_SEC,
+            timeout_sec=135.0,
+            retries=3,
         )
 
         n_chunks = int(math.ceil(total_bytes / float(UPLOAD_CHUNK_BYTES)))
@@ -1121,7 +1732,7 @@ class Stage2OvernightOrchestrator:
                             time.sleep(3 * attempt)
                     local_chunk.unlink(missing_ok=True)
 
-        assemble_out = self._exec_remote_python_snippet(
+        assemble_out = self._run_detached_remote_python(
             session_name,
             (
                 "import glob, hashlib, os, shutil\n"
@@ -1136,7 +1747,10 @@ class Stage2OvernightOrchestrator:
                 f"shutil.rmtree({remote_xfer_dir!r}, ignore_errors=True)\n"
                 "print('__UPLOAD_SHA256__=' + h.hexdigest())\n"
             ),
-            timeout_sec=180,
+            job_label="upload_assemble",
+            timeout_sec=240,
+            poll_interval_sec=2.0,
+            initial_poll_delay_sec=1.0,
         )
         if f"__UPLOAD_SHA256__={expected_sha}" not in assemble_out:
             raise RuntimeError(
@@ -1152,9 +1766,15 @@ class Stage2OvernightOrchestrator:
     ) -> str:
         """Download `remote_path` in <=16 MiB chunks, verify raw SHA-256, and write to `local_dest`."""
         local_dest.parent.mkdir(parents=True, exist_ok=True)
-        xfer_id = f"dl_{int(time.time() * 1000)}_{os.getpid()}"
+        xfer_id = f"dl_{int(time.time() * 1000)}_{os.getpid()}_{uuid.uuid4().hex[:6]}"
         remote_xfer_dir = f"/content/_xfer/{xfer_id}"
-        use_gzip = bool(compress and not remote_path.endswith((".npz", ".gz")))
+        rp_lower = remote_path.lower()
+        if rp_lower.endswith(BINARY_NO_GZIP_EXTS):
+            use_gzip = False
+        elif rp_lower.endswith(TEXT_GZIP_EXTS):
+            use_gzip = bool(compress)
+        else:
+            use_gzip = False
 
         prep_code = f"""
 import gzip, hashlib, json, os
@@ -1250,7 +1870,14 @@ meta = {{
 }}
 print("__XFER_DOWN_META__=" + json.dumps(meta))
 """
-        prep_out = self._exec_remote_python_snippet(session_name, prep_code, timeout_sec=300)
+        prep_out = self._run_detached_remote_python(
+            session_name,
+            prep_code,
+            job_label="dl_prep",
+            timeout_sec=300,
+            poll_interval_sec=2.0,
+            initial_poll_delay_sec=1.0,
+        )
         meta: Optional[Dict[str, Any]] = None
         for line in prep_out.splitlines():
             if line.startswith("__XFER_DOWN_META__="):
@@ -1259,6 +1886,14 @@ print("__XFER_DOWN_META__=" + json.dumps(meta))
             raise RuntimeError(f"Failed to prepare remote download for {remote_path}:\n{prep_out[-800:]}")
 
         chunks = meta["chunks"]
+        self.log.info(
+            "Prepared download %s (%.2f MiB, %d chunk(s), gzipped=%s, sha256=%s)",
+            remote_path,
+            float(meta["raw_size"]) / (1024.0 * 1024.0),
+            len(chunks),
+            meta["gzipped"],
+            str(meta["raw_sha256"])[:16],
+        )
         try:
             with tempfile.TemporaryDirectory(prefix="stage2_dl_") as tmp_d:
                 local_chunks: List[Path] = []
@@ -1268,7 +1903,7 @@ print("__XFER_DOWN_META__=" + json.dumps(meta))
                         try:
                             self._run_colab_cli(
                                 ["download", "-s", session_name, cinfo["path"], str(lchunk)],
-                                timeout_sec=240,
+                                timeout_sec=180,
                                 check=True,
                             )
                             got_c_sha = sha256_file(lchunk)
@@ -1325,11 +1960,74 @@ print("__XFER_DOWN_META__=" + json.dumps(meta))
                     )
                 return str(meta["raw_sha256"])
         finally:
-            self._exec_remote_python_snippet(
-                session_name,
-                f"import shutil; shutil.rmtree({remote_xfer_dir!r}, ignore_errors=True)",
-                timeout_sec=60,
+            try:
+                self._exec_remote_python_snippet(
+                    session_name,
+                    f"import shutil; shutil.rmtree({remote_xfer_dir!r}, ignore_errors=True)",
+                    remote_timeout_sec=REMOTE_SETUP_EXEC_TIMEOUT_SEC,
+                    timeout_sec=135.0,
+                    retries=2,
+                )
+            except Exception as clean_exc:
+                self.log.warning("Remote xfer dir cleanup warning (%s): %s", remote_xfer_dir, clean_exc)
+
+    _download_file_chunked = chunked_download
+
+    def _provision_colab_vm_with_capacity_backoff(
+        self, sname: str, max_capacity_attempts: int = 6
+    ) -> None:
+        """Allocate `sname` via `colab new`, retrying cleanly across transient regional HTTP 502/503/504 stockouts."""
+        backoff_schedule = (30.0, 60.0, 90.0, 120.0, 180.0)
+        last_err: Optional[Exception] = None
+        for cap_attempt in range(1, max(1, int(max_capacity_attempts)) + 1):
+            self.log.info(
+                "Provisioning Colab %s session '%s' (allocation attempt %d/%d) ...",
+                self.args.gpu,
+                sname,
+                cap_attempt,
+                max_capacity_attempts,
             )
+            try:
+                self._run_colab_cli(
+                    ["new", "-s", sname, "--gpu", self.args.gpu],
+                    timeout_sec=330,
+                    check=True,
+                )
+                return
+            except Exception as exc:
+                last_err = exc
+                msg = str(exc)
+                is_transient_capacity = any(
+                    tok in msg
+                    for tok in ("HTTP 502", "HTTP 503", "HTTP 504", "Service Unavailable", "timed out")
+                )
+                if not is_transient_capacity or cap_attempt >= max_capacity_attempts:
+                    raise
+                # Ensure no half-assigned orphan exists on server before retrying allocation
+                try:
+                    active, _ = self.list_active_sessions(retries=1)
+                    for sess in active:
+                        if sess["name"] == sname or (
+                            sess["name"] == "?" and sess["endpoint"] not in self.startup_endpoints
+                        ):
+                            if sess["name"] == "?":
+                                self._unassign_orphan_endpoint(sess["endpoint"])
+                            else:
+                                self._run_colab_cli(["stop", "-s", sess["name"]], timeout_sec=90, check=False)
+                except Exception:
+                    pass
+                wait_s = backoff_schedule[min(cap_attempt - 1, len(backoff_schedule) - 1)]
+                self.log.warning(
+                    "Colab %s capacity temporarily unavailable (%s); sleeping %.0fs before retry %d/%d (0 CU burned while unassigned)...",
+                    self.args.gpu,
+                    msg[-240:],
+                    wait_s,
+                    cap_attempt + 1,
+                    max_capacity_attempts,
+                )
+                time.sleep(wait_s)
+        assert last_err is not None
+        raise last_err
 
     def ensure_colab_session(self) -> str:
         """Provision a fresh Colab L4 VM (if none active), upload bundle once, and assert onto.py SHA-256."""
@@ -1339,13 +2037,19 @@ print("__XFER_DOWN_META__=" + json.dumps(meta))
         self.enforce_cu_budget("before_l4_provision")
         sname = f"stage2-l4-{int(time.time()) % 100000}"
         self.created_sessions.add(sname)
-        self.log.info("Provisioning Colab %s session '%s' ...", self.args.gpu, sname)
-        self._run_colab_cli(
-            ["new", "-s", sname, "--gpu", self.args.gpu],
-            timeout_sec=240,
-            check=True,
-        )
+        self._provision_colab_vm_with_capacity_backoff(sname, max_capacity_attempts=6)
         self.session_name = sname
+
+        # Warm up remote Jupyter kernel WebSocket handshake with retries before uploading bundle
+        warm_out = self._exec_remote_python_snippet(
+            sname,
+            "import os; os.makedirs('/content/work', exist_ok=True); print('__KERNEL_WARM_OK__')",
+            remote_timeout_sec=REMOTE_SETUP_EXEC_TIMEOUT_SEC,
+            timeout_sec=135.0,
+            retries=3,
+        )
+        if "__KERNEL_WARM_OK__" not in warm_out:
+            raise RuntimeError(f"Kernel warm-up check failed on '{sname}': {warm_out[-400:]}")
 
         bundle_path, _ = self.build_working_tree_bundle()
         try:
@@ -1358,12 +2062,13 @@ import hashlib, json, os, subprocess, sys, tarfile
 
 work_dir = "/content/work"
 os.makedirs(work_dir, exist_ok=True)
-with tarfile.open("/content/stage2_bundle.tar.gz", "r:gz") as tf_tar:
-    if hasattr(tarfile, "data_filter"):
-        tf_tar.extractall(work_dir, filter="data")
-    else:
-        tf_tar.extractall(work_dir)
-os.remove("/content/stage2_bundle.tar.gz")
+if os.path.isfile("/content/stage2_bundle.tar.gz"):
+    with tarfile.open("/content/stage2_bundle.tar.gz", "r:gz") as tf_tar:
+        if hasattr(tarfile, "data_filter"):
+            tf_tar.extractall(work_dir, filter="data")
+        else:
+            tf_tar.extractall(work_dir)
+    os.remove("/content/stage2_bundle.tar.gz")
 
 for d in ["data", "results", "results_cafa5", "results_cafa5/supplementary", "metadata", "logs"]:
     os.makedirs(os.path.join(work_dir, d), exist_ok=True)
@@ -1401,7 +2106,14 @@ info = {{
 }}
 print("__BOOTSTRAP_INFO__=" + json.dumps(info))
 """
-        boot_out = self._exec_remote_python_snippet(sname, bootstrap_code, timeout_sec=240)
+        boot_out = self._run_detached_remote_python(
+            sname,
+            bootstrap_code,
+            job_label="bootstrap",
+            timeout_sec=240,
+            poll_interval_sec=2.0,
+            initial_poll_delay_sec=1.5,
+        )
         boot_info: Optional[Dict[str, Any]] = None
         for line in boot_out.splitlines():
             if line.startswith("__BOOTSTRAP_INFO__="):
@@ -1428,7 +2140,7 @@ print("__BOOTSTRAP_INFO__=" + json.dumps(info))
         return sname
 
     # ------------------------------------------------------------------
-    # Remote Job Runner with Heartbeat, Timeout & Retry-Reconnect
+    # Detached Remote Job Runner with Short-Timeout Polling & CU Guard
     # ------------------------------------------------------------------
     def run_remote_command_once(
         self,
@@ -1436,149 +2148,23 @@ print("__BOOTSTRAP_INFO__=" + json.dumps(info))
         command_str: str,
         job_log_path: Path,
         timeout_sec: int,
+        poll_interval_sec: float = REMOTE_POLL_INTERVAL_SEC,
     ) -> None:
-        """Execute `command_str` in a fresh `/content/work` child process on Colab L4."""
+        """Execute `command_str` as a detached background process on Colab L4 and poll every 30s."""
         argv = shlex.split(command_str)
-        remote_runner_code = f"""
-import os, queue, signal, subprocess, sys, threading, time
-
-os.chdir("/content/work")
-argv = {argv!r}
-if argv and argv[0] in ("python", "python3"):
-    argv[0] = sys.executable
-
-env = os.environ.copy()
-env["PYTHONDONTWRITEBYTECODE"] = "1"
-env["PYTHONUNBUFFERED"] = "1"
-env["TF_CPP_MIN_LOG_LEVEL"] = "1"
-env["TF_USE_LEGACY_KERAS"] = "1"
-
-t0 = time.time()
-timeout_s = {int(timeout_sec)}
-proc = subprocess.Popen(
-    argv,
-    cwd="/content/work",
-    env=env,
-    stdout=subprocess.PIPE,
-    stderr=subprocess.STDOUT,
-    text=True,
-    bufsize=1,
-    start_new_session=True,
-)
-
-q = queue.Queue()
-def _reader():
-    try:
-        for line in proc.stdout:
-            q.put(line)
-    finally:
-        q.put(None)
-
-thr = threading.Thread(target=_reader, daemon=True)
-thr.start()
-
-last_heartbeat = time.time()
-eof = False
-timed_out = False
-while not eof:
-    elapsed = time.time() - t0
-    if elapsed > timeout_s:
-        timed_out = True
-        try:
-            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
-        except Exception:
-            proc.kill()
-        break
-    try:
-        item = q.get(timeout=5.0)
-        if item is None:
-            eof = True
-        else:
-            sys.stdout.write(item)
-            sys.stdout.flush()
-            last_heartbeat = time.time()
-    except queue.Empty:
-        if time.time() - last_heartbeat >= 20.0:
-            print(f"[stage2-heartbeat] job running elapsed={{int(elapsed)}}s", flush=True)
-            last_heartbeat = time.time()
-
-rc = proc.wait()
-if timed_out:
-    print(f"__STAGE2_REMOTE_TIMEOUT__={{timeout_s}}", flush=True)
-    print("__STAGE2_REMOTE_EXIT_CODE__=124", flush=True)
-else:
-    print(f"__STAGE2_REMOTE_EXIT_CODE__={{rc}}", flush=True)
-"""
-        job_log_path.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile(
-            mode="w", suffix=".py", prefix="stage2_job_", delete=False, encoding="utf-8"
-        ) as tf_py:
-            tf_py.write(remote_runner_code)
-            runner_path = Path(tf_py.name)
-
-        remote_rc: Optional[int] = None
-        proc: Optional[subprocess.Popen] = None
-        try:
-            cmd = [
-                str(self.colab_bin),
-                "--auth=adc",
-                "exec",
-                "-s",
-                session_name,
-                "--timeout",
-                "0",
-                "-f",
-                str(runner_path),
-            ]
-            with open(job_log_path, "a", encoding="utf-8") as log_fp:
-                log_fp.write(
-                    f"\n=== [{utc_now_iso()}] START session={session_name} cmd={command_str} ===\n"
-                )
-                log_fp.flush()
-                proc = subprocess.Popen(
-                    cmd,
-                    cwd=self.repo_root,
-                    stdin=subprocess.DEVNULL,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.STDOUT,
-                    text=True,
-                    bufsize=1,
-                )
-                t0 = time.time()
-                hard_outer_limit = timeout_sec + 180
-                assert proc.stdout is not None
-                for line in proc.stdout:
-                    log_fp.write(line)
-                    log_fp.flush()
-                    m_rc = re.search(r"__STAGE2_REMOTE_EXIT_CODE__=(-?\d+)", line)
-                    if m_rc:
-                        remote_rc = int(m_rc.group(1))
-                    if time.time() - t0 > hard_outer_limit:
-                        proc.kill()
-                        raise TimeoutError(
-                            f"Outer colab exec exceeded {hard_outer_limit}s for: {command_str}"
-                        )
-                cli_rc = proc.wait(timeout=30)
-                log_fp.write(
-                    f"=== [{utc_now_iso()}] END cli_rc={cli_rc} remote_rc={remote_rc} ===\n"
-                )
-                log_fp.flush()
-
-            if cli_rc != 0 or remote_rc != 0:
-                raise RuntimeError(
-                    f"Remote command failed (cli_rc={cli_rc}, remote_rc={remote_rc}): {command_str} "
-                    f"(see {job_log_path})"
-                )
-        except BaseException:
-            if proc is not None and proc.poll() is None:
-                try:
-                    proc.kill()
-                    proc.wait(timeout=10)
-                except Exception:
-                    pass
-            raise
-        finally:
-            runner_path.unlink(missing_ok=True)
+        if not argv:
+            raise ValueError("command_str cannot be empty")
+        self._launch_and_poll_detached_job(
+            session_name=session_name,
+            timeout_sec=int(timeout_sec),
+            job_label=job_log_path.stem,
+            argv=argv,
+            job_log_path=job_log_path,
+            command_display=command_str,
+            capture_output=False,
+            poll_interval_sec=float(poll_interval_sec),
+            enforce_inflight_cu=True,
+        )
 
     # ------------------------------------------------------------------
     # Step 0: Strict 2-Relation Anc2Vec Training & Controls
@@ -1701,10 +2287,10 @@ else:
                     csv_part = self.staging_dir / "stage1_blind_val_sweep.csv.part"
                     json_part = self.staging_dir / "stage1_blind_val_sweep.json.part"
                     self.chunked_download(
-                        sname, "/content/work/results_cafa5/stage1_blind_val_sweep.csv", csv_part, compress=False
+                        sname, "/content/work/results_cafa5/stage1_blind_val_sweep.csv", csv_part, compress=True
                     )
                     self.chunked_download(
-                        sname, "/content/work/results_cafa5/stage1_blind_val_sweep.json", json_part, compress=False
+                        sname, "/content/work/results_cafa5/stage1_blind_val_sweep.json", json_part, compress=True
                     )
 
                     parsed = self.validate_step1_sweep(csv_path=csv_part, json_path=json_part)
@@ -1720,7 +2306,9 @@ else:
                     self._exec_remote_python_snippet(
                         sname,
                         "import os; p='/content/work/data/stage1_frozen_cache_10k.npz'; os.path.exists(p) and os.remove(p)",
-                        timeout_sec=60,
+                        remote_timeout_sec=REMOTE_POLL_EXEC_TIMEOUT_SEC,
+                        timeout_sec=90.0,
+                        retries=2,
                     )
                     step_rec["sweep"] = {
                         "status": "COMPLETED",
@@ -1793,10 +2381,10 @@ else:
                 csv_part = self.staging_dir / "stage2_blind_val_pilot.csv.part"
                 json_part = self.staging_dir / "stage2_blind_val_pilot.json.part"
                 self.chunked_download(
-                    sname, "/content/work/results_cafa5/stage2_blind_val_pilot.csv", csv_part, compress=False
+                    sname, "/content/work/results_cafa5/stage2_blind_val_pilot.csv", csv_part, compress=True
                 )
                 self.chunked_download(
-                    sname, "/content/work/results_cafa5/stage2_blind_val_pilot.json", json_part, compress=False
+                    sname, "/content/work/results_cafa5/stage2_blind_val_pilot.json", json_part, compress=True
                 )
 
                 if not self.validate_step1_pilot(sel_gamma, sel_lambda, csv_path=csv_part, json_path=json_part):
@@ -1884,7 +2472,14 @@ np.savez_compressed(
 del va_df, P_va
 print("__BRIDGE_PACK_OK__")
 """
-        pack_out = self._exec_remote_python_snippet(session_name, bridge_code, timeout_sec=300)
+        pack_out = self._run_detached_remote_python(
+            session_name,
+            bridge_code,
+            job_label=f"bridge_{canonical_tag}",
+            timeout_sec=300,
+            poll_interval_sec=3.0,
+            initial_poll_delay_sec=1.5,
+        )
         if "__BRIDGE_PACK_OK__" not in pack_out:
             raise RuntimeError(f"Remote .npz bridge packaging failed for {canonical_tag}:\n{pack_out[-800:]}")
 
@@ -1897,10 +2492,10 @@ print("__BRIDGE_PACK_OK__")
         h5_part = self.staging_dir / f"model_{canonical_tag}.h5.part"
 
         try:
-            # 1. Training CSV
-            self.chunked_download(session_name, f"/content/work/{csv_rel}", csv_part, compress=False)
+            # 1. Training CSV (plain-text fast gzip)
+            self.chunked_download(session_name, f"/content/work/{csv_rel}", csv_part, compress=True)
 
-            # 2. Portable .npz bridges -> local pandas 1.5.3 DataFrames
+            # 2. Portable .npz bridges -> local pandas 1.5.3 DataFrames (non-gzip binary)
             self.chunked_download(session_name, remote_bridge_test, bridge_te_local, compress=False)
             with open(bridge_te_local, "rb") as fp:
                 zte = np.load(fp, allow_pickle=False)
@@ -1940,8 +2535,8 @@ print("__BRIDGE_PACK_OK__")
             out_va_df.to_pickle(valid_pkl_part)
             del out_va_df, P_va
 
-            # 3. Model HDF5 checkpoint (gzip-chunked + InputLayer config normalized for TF 2.15.1)
-            self.chunked_download(session_name, f"/content/work/{h5_rel}", h5_part, compress=True)
+            # 3. Model HDF5 checkpoint (non-gzip binary chunked + InputLayer config normalized for TF 2.15.1)
+            self.chunked_download(session_name, f"/content/work/{h5_rel}", h5_part, compress=False)
             normalize_legacy_keras_h5_for_tf215(h5_part)
 
             # 4. Validate all 4 staged artifacts locally before atomic commit
@@ -1968,7 +2563,13 @@ for p in [
         os.remove(p)
 print("__REMOTE_MODEL_CLEANUP_OK__")
 """
-            clean_out = self._exec_remote_python_snippet(session_name, cleanup_code, timeout_sec=90)
+            clean_out = self._exec_remote_python_snippet(
+                session_name,
+                cleanup_code,
+                remote_timeout_sec=REMOTE_SETUP_EXEC_TIMEOUT_SEC,
+                timeout_sec=135.0,
+                retries=2,
+            )
             metrics["remote_cleanup_done"] = "__REMOTE_MODEL_CLEANUP_OK__" in clean_out
             return metrics
         finally:
@@ -2342,6 +2943,57 @@ print("__REMOTE_MODEL_CLEANUP_OK__")
         self.log.info("DRY-RUN COMPLETE (exit code 0, 0 Colab sessions created).")
         return 0
 
+    def pre_clean_stale_interrupted_state(self) -> None:
+        """Clean stale `.part` staging and overwrite prior `PARTIAL_HALTED` summary while preserving valid artifacts."""
+        if self.args.dry_run:
+            return
+
+        if self.staging_dir.is_dir():
+            shutil.rmtree(self.staging_dir, ignore_errors=True)
+            self.log.info("Cleaned stale temporary staging directory: %s", self.staging_dir)
+
+        prior_meta: Optional[Dict[str, Any]] = None
+        if self.summary_json_path.is_file():
+            try:
+                with open(self.summary_json_path, "r", encoding="utf-8") as fp:
+                    old_summary = json.load(fp)
+                old_status = old_summary.get("status")
+                if old_status:
+                    prior_meta = {
+                        "prior_status": old_status,
+                        "prior_halt_reason": old_summary.get("halt_reason"),
+                        "prior_started_at_utc": old_summary.get("started_at_utc"),
+                        "prior_finished_at_utc": old_summary.get("finished_at_utc"),
+                        "prior_spent_cu": old_summary.get("compute_units", {}).get("spent_cu"),
+                    }
+                    self.log.info(
+                        "Overwriting prior execution summary (status=%s, halt_reason=%s) -> IN_PROGRESS "
+                        "(valid local artifacts remain resumable).",
+                        old_status,
+                        old_summary.get("halt_reason"),
+                    )
+            except Exception as exc:
+                self.log.warning("Could not parse prior summary %s (overwriting cleanly): %s", self.summary_json_path, exc)
+
+        self.initial_balance_cu = None
+        self.current_balance_cu = None
+        self.summary["status"] = "IN_PROGRESS"
+        self.summary["halt_reason"] = None
+        self.summary["finished_at_utc"] = None
+        self.summary["compute_units"]["initial_balance_cu"] = None
+        self.summary["compute_units"]["current_balance_cu"] = None
+        self.summary["compute_units"]["ending_balance_cu"] = None
+        self.summary["compute_units"]["spent_cu"] = 0.0
+        self.summary["compute_units"]["snapshots"] = []
+        if prior_meta is not None:
+            self.summary["restarted_after_prior_run"] = prior_meta
+
+        self.save_progress()
+        try:
+            self.render_execution_report()
+        except Exception as rep_exc:
+            self.log.warning("Initial report refresh warning: %s", rep_exc)
+
     def run(self) -> int:
         if self.args.dry_run:
             return self.run_dry_run()
@@ -2364,6 +3016,8 @@ print("__REMOTE_MODEL_CLEANUP_OK__")
             ]:
                 (self.repo_root / d).mkdir(parents=True, exist_ok=True)
 
+            self.pre_clean_stale_interrupted_state()
+
             # Record existing server-side sessions at startup; refuse if sessions are already running
             active_at_start, _ = self.list_active_sessions(retries=3)
             self.startup_endpoints = {s["endpoint"] for s in active_at_start}
@@ -2376,6 +3030,10 @@ print("__REMOTE_MODEL_CLEANUP_OK__")
             if not self.args.only_step3:
                 self.enforce_cu_budget("startup")
                 self.save_progress()
+                try:
+                    self.render_execution_report()
+                except Exception:
+                    pass
 
                 self.execute_step0()
                 sel_gamma, sel_lambda = self.execute_step1()
@@ -2385,6 +3043,12 @@ print("__REMOTE_MODEL_CLEANUP_OK__")
                 self.log.info("=== Step 2 complete: executing mandatory Colab L4 teardown BEFORE Step 3 ===")
                 if not self.teardown_colab_sessions(reason="pre_step3_mandatory_teardown"):
                     raise OrchestratorHalt("Failed to verify 0 active Colab sessions before Step 3!")
+            else:
+                try:
+                    self.query_usage_cu(record_label="startup_only_step3")
+                    self.save_progress()
+                except Exception as cu_exc:
+                    self.log.warning("Startup CU snapshot skipped in --only-step3 mode: %s", cu_exc)
 
             if not self.args.skip_step3:
                 self.execute_step3_local()
