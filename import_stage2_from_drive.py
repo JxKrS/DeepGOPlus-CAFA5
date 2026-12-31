@@ -29,6 +29,7 @@ import json
 import math
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -1105,8 +1106,190 @@ class Stage2DriveImporter:
         atomic_write_json(self.summary_json_path, summary)
         return summary
 
+    def verify_installed_summary_for_resume(self) -> Dict[str, Any]:
+        """Verify existing `stage2_execution_summary.json` + all 44 installed `data/` model files by SHA-256."""
+        if not self.summary_json_path.is_file():
+            raise FileNotFoundError(
+                f"Cannot --resume-step3: missing {self.summary_json_path}. Run import with --drive-outputs-dir first."
+            )
+        with open(self.summary_json_path, "r", encoding="utf-8") as fp:
+            summary = json.load(fp)
+
+        for s1_fn in (
+            "stage1_blind_val_sweep.csv",
+            "stage1_blind_val_sweep.json",
+            "stage2_blind_val_pilot.csv",
+            "stage2_blind_val_pilot.json",
+        ):
+            p = self.results_dir / s1_fn
+            if not p.is_file() or p.stat().st_size == 0:
+                raise FileNotFoundError(f"Cannot --resume-step3: missing Step 1 file {p}")
+
+        models_plan = self.manifest["execution_plan"][2]["models"]
+        m_records = summary.get("steps", {}).get("step_2_uniform_l4_cleanroom_training", {})
+        for m in models_plan:
+            order = str(m["order"])
+            rec = m_records.get(order)
+            if not isinstance(rec, dict):
+                raise RuntimeError(f"Missing model #{order} record in {self.summary_json_path}")
+            h5_rel, test_pkl_rel, valid_pkl_rel, csv_rel = m["resume_check_files"]
+            checks = [
+                (h5_rel, rec.get("model_h5_sha256")),
+                (test_pkl_rel, rec.get("predictions_pkl_sha256")),
+                (valid_pkl_rel, rec.get("valid_predictions_pkl_sha256")),
+                (csv_rel, rec.get("training_csv_sha256")),
+            ]
+            for rel_p, exp_sha in checks:
+                full_p = self.repo_root / rel_p
+                if not full_p.is_file() or full_p.stat().st_size == 0:
+                    raise FileNotFoundError(f"Missing installed artifact {full_p}")
+                if exp_sha and sha256_file(full_p) != exp_sha:
+                    raise RuntimeError(f"Installed artifact SHA-256 mismatch for {rel_p}")
+        return summary
+
+    @staticmethod
+    def _find_inflight_step3_eval_procs() -> List[Tuple[int, str]]:
+        """Detect any currently running eval_head.sh / find_alphas.py / evaluate_deepgoplus.py processes."""
+        my_pid = os.getpid()
+        active: List[Tuple[int, str]] = []
+        proc_root = Path("/proc")
+        if not proc_root.is_dir():
+            return active
+        markers = ("eval_head.sh", "find_alphas.py", "evaluate_deepgoplus.py")
+        for entry in proc_root.iterdir():
+            if not entry.name.isdigit():
+                continue
+            pid = int(entry.name)
+            if pid == my_pid:
+                continue
+            try:
+                raw_cmd = (entry / "cmdline").read_bytes()
+                if not raw_cmd:
+                    continue
+                cmd_str = raw_cmd.replace(b"\x00", b" ").decode("utf-8", errors="replace").strip()
+                if not any(m in cmd_str for m in markers):
+                    continue
+                stat_txt = (entry / "stat").read_text(encoding="utf-8", errors="replace")
+                rparen = stat_txt.rfind(")")
+                if rparen != -1:
+                    parts = stat_txt[rparen + 1 :].split()
+                    if parts and parts[0] == "Z":
+                        continue
+                active.append((pid, cmd_str))
+            except OSError:
+                continue
+        return sorted(active)
+
+    def _wait_for_inflight_step3_eval_procs(self, poll_sec: float = 20.0) -> None:
+        """Wait cleanly if a previous single-model eval_head.sh run is still finishing."""
+        printed_banner = False
+        while True:
+            active = self._find_inflight_step3_eval_procs()
+            if not active:
+                if printed_banner:
+                    print("[resume-wait] In-flight evaluation finished cleanly. Proceeding!", flush=True)
+                return
+            if not printed_banner:
+                print(
+                    f"[resume-wait] Detected {len(active)} in-flight evaluation process(es) from prior run; "
+                    "waiting cleanly for completion so 0 CPU work is lost ...",
+                    flush=True,
+                )
+                printed_banner = True
+            preview = "; ".join(f"pid={pid} ({cmd[:80]})" for pid, cmd in active[:3])
+            print(f"[resume-wait] Still running ({utc_now_iso()}): {preview}", flush=True)
+            time.sleep(poll_sec)
+
+    def _is_diamond_only_eval_complete(self) -> bool:
+        test_pkl = self.repo_root / "data" / "test_data.pkl"
+        alpha_do = self.repo_root / "metadata" / "alphas_diamond_only.json"
+        if not test_pkl.is_file() or not alpha_do.is_file():
+            return False
+        min_mt = min(test_pkl.stat().st_mtime, alpha_do.stat().st_mtime) - 1.0
+        for ont in ("mf", "bp", "cc"):
+            tp = self.results_dir / f"diamond_only_{ont}.txt"
+            if not tp.is_file() or tp.stat().st_mtime < min_mt:
+                return False
+            txt = tp.read_text(encoding="utf-8", errors="replace")
+            if "Length of test set: 1673" not in txt or "AUPR_unanchored_001:" not in txt:
+                return False
+        return True
+
+    def _is_tag_eval_complete(self, tag: str) -> Tuple[bool, Optional[Dict[str, float]]]:
+        pred_pkl = self.repo_root / "data" / f"predictions_{tag}.pkl"
+        val_pkl = self.repo_root / "data" / f"valid_predictions_{tag}.pkl"
+        if not pred_pkl.is_file() or not val_pkl.is_file():
+            return False, None
+        min_mt = min(pred_pkl.stat().st_mtime, val_pkl.stat().st_mtime) - 1.0
+
+        alpha_p = self.repo_root / "metadata" / f"alphas_validation_{tag}.json"
+        if not alpha_p.is_file() or alpha_p.stat().st_mtime < min_mt:
+            return False, None
+        try:
+            alphas_raw = json.loads(alpha_p.read_text(encoding="utf-8")).get("alphas", {})
+            alphas = {k: float(alphas_raw[k]) for k in ("mf", "bp", "cc")}
+            if not all(math.isfinite(v) and 0.45 <= v <= 0.75 for v in alphas.values()):
+                return False, None
+        except Exception:
+            return False, None
+
+        for mode in ("cnn_only", "hybrid"):
+            for ont in ("mf", "bp", "cc"):
+                tp = self.results_dir / f"{tag}_{mode}_{ont}.txt"
+                if not tp.is_file() or tp.stat().st_mtime < min_mt:
+                    return False, None
+                txt = tp.read_text(encoding="utf-8", errors="replace")
+                if "Length of test set: 1673" not in txt or "AUPR_unanchored_001:" not in txt:
+                    return False, None
+
+        log_p = self.results_dir / f"eval_{tag}.log"
+        if not log_p.is_file():
+            return False, None
+        tail_lines = "\n".join(log_p.read_text(encoding="utf-8", errors="replace").splitlines()[-20:])
+        if "DONE in " not in tail_lines:
+            return False, None
+        return True, alphas
+
+    def _run_shell_command_pg(
+        self,
+        cmd_str: str,
+        local_env: Dict[str, str],
+        log_fp: Any,
+        timeout_sec: int,
+    ) -> int:
+        """Run `cmd_str` in its own process group and kill the entire group on timeout or interrupt."""
+        proc = subprocess.Popen(
+            ["bash", "-c", f"set -Eeuo pipefail; {cmd_str}"],
+            cwd=self.repo_root,
+            env=local_env,
+            stdin=subprocess.DEVNULL,
+            stdout=log_fp,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+        try:
+            return int(proc.wait(timeout=timeout_sec))
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except OSError:
+                proc.kill()
+            proc.wait()
+            raise
+        except BaseException:
+            try:
+                os.killpg(proc.pid, signal.SIGTERM)
+                time.sleep(0.5)
+                os.killpg(proc.pid, signal.SIGKILL)
+            except OSError:
+                pass
+            raise
+
     def execute_step3_local_direct(
-        self, summary: Dict[str, Any], step3_timeout_sec: int = 7200
+        self,
+        summary: Dict[str, Any],
+        step3_timeout_sec: int = 43200,
+        resume_completed: bool = True,
     ) -> Dict[str, Any]:
         """Execute all 6 Step 3 commands from `stage2_run_manifest.json` directly on local CPU."""
         for d in [
@@ -1129,6 +1312,8 @@ class Stage2DriveImporter:
                 f"Invalid metadata/alphas_diamond_only.json: {alpha_do} != {EXPECTED_DIAMOND_ONLY_ALPHAS}"
             )
 
+        self._wait_for_inflight_step3_eval_procs()
+
         env_name = self.manifest.get("target_environment", {}).get(
             "local_conda_env", "deepgoplus-cafa5"
         )
@@ -1144,45 +1329,136 @@ class Stage2DriveImporter:
 
         step3_log = self.logs_dir / "stage2_step3_local_eval.log"
         step3_t0 = time.time()
+        total_cmds = len(step_cfg["commands"])
 
         for idx, cmd_str in enumerate(step_cfg["commands"], start=1):
             t0 = time.time()
-            print(
-                f"[Step 3 Local CPU | {idx}/{len(step_cfg['commands'])}] {cmd_str}",
-                flush=True,
-            )
-            with open(step3_log, "a", encoding="utf-8") as lfp:
-                lfp.write(
-                    f"\n=== [{utc_now_iso()}] STEP 3 ({idx}/{len(step_cfg['commands'])}): {cmd_str} ===\n"
+
+            # Command 1: DIAMOND-Only baseline (resumable check)
+            if idx == 1 and resume_completed and self._is_diamond_only_eval_complete():
+                print(
+                    f"[Step 3 Local CPU | 1/{total_cmds}] SKIPPING diamond_only (all 3 mf/bp/cc outputs verified).",
+                    flush=True,
                 )
-                lfp.flush()
-                res = subprocess.run(
-                    ["bash", "-c", f"set -Eeuo pipefail; {cmd_str}"],
-                    cwd=self.repo_root,
-                    env=local_env,
-                    stdin=subprocess.DEVNULL,
-                    stdout=lfp,
-                    stderr=subprocess.STDOUT,
-                    timeout=step3_timeout_sec,
+                cmd_records.append(
+                    {
+                        "index": idx,
+                        "command": cmd_str,
+                        "status": "SKIPPED_RESUMED",
+                        "exit_code": 0,
+                        "wall_time_sec": 0.0,
+                    }
                 )
-            dur = round(time.time() - t0, 2)
-            cmd_records.append(
-                {
-                    "index": idx,
-                    "command": cmd_str,
-                    "exit_code": int(res.returncode),
-                    "wall_time_sec": dur,
-                }
-            )
+                continue
+
+            # Command 2: Per-model resumable execution across all 11 canonical tags
+            if idx == 2 and "eval_head.sh" in cmd_str:
+                print(
+                    f"[Step 3 Local CPU | 2/{total_cmds}] Evaluating 11 clean-room models (per-model resumable) ...",
+                    flush=True,
+                )
+                per_tag_records: List[Dict[str, Any]] = []
+                rc = 0
+                for tag_i, tag in enumerate(CANONICAL_STEP3_TAGS, start=1):
+                    done_ok, tuned_alphas = self._is_tag_eval_complete(tag)
+                    if resume_completed and done_ok:
+                        print(
+                            f"  [Model {tag_i:2d}/11 | {tag}] SKIPPING — verified complete (alphas={tuned_alphas}).",
+                            flush=True,
+                        )
+                        per_tag_records.append(
+                            {"tag": tag, "status": "SKIPPED_RESUMED", "alphas": tuned_alphas, "wall_time_sec": 0.0}
+                        )
+                        continue
+
+                    # Remove partial eval_<tag>.log so 'DONE in' footer reflects strictly this fresh run
+                    partial_eval_log = self.results_dir / f"eval_{tag}.log"
+                    if partial_eval_log.is_file():
+                        partial_eval_log.unlink()
+
+                    tag_cmd = f"FORCE=1 ALLOW_PARALLEL=1 bash eval_head.sh {tag}"
+                    tag_t0 = time.time()
+                    print(
+                        f"  [Model {tag_i:2d}/11 | {tag}] Running validation alpha tuning + test evaluation ...",
+                        flush=True,
+                    )
+                    with open(step3_log, "a", encoding="utf-8") as lfp:
+                        lfp.write(
+                            f"\n=== [{utc_now_iso()}] STEP 3 (2/{total_cmds} | Model {tag_i}/11 {tag}): {tag_cmd} ===\n"
+                        )
+                        lfp.flush()
+                        rc = self._run_shell_command_pg(
+                            cmd_str=tag_cmd,
+                            local_env=local_env,
+                            log_fp=lfp,
+                            timeout_sec=step3_timeout_sec,
+                        )
+                    tag_dur = round(time.time() - tag_t0, 2)
+                    if rc != 0:
+                        per_tag_records.append(
+                            {"tag": tag, "status": "FAILED", "exit_code": rc, "wall_time_sec": tag_dur}
+                        )
+                        break
+                    done_after, tuned_after = self._is_tag_eval_complete(tag)
+                    if not done_after:
+                        rc = 1
+                        per_tag_records.append(
+                            {"tag": tag, "status": "INCOMPLETE_OUTPUTS", "exit_code": rc, "wall_time_sec": tag_dur}
+                        )
+                        break
+                    per_tag_records.append(
+                        {"tag": tag, "status": "COMPLETED", "alphas": tuned_after, "wall_time_sec": tag_dur}
+                    )
+                    print(
+                        f"  [Model {tag_i:2d}/11 | {tag}] OK in {tag_dur:.1f}s ({tag_dur / 60.0:.1f} min, alphas={tuned_after}).",
+                        flush=True,
+                    )
+
+                dur = round(time.time() - t0, 2)
+                cmd_records.append(
+                    {
+                        "index": idx,
+                        "command": cmd_str,
+                        "exit_code": int(rc),
+                        "wall_time_sec": dur,
+                        "per_model_evaluations": per_tag_records,
+                    }
+                )
+            else:
+                print(
+                    f"[Step 3 Local CPU | {idx}/{total_cmds}] {cmd_str}",
+                    flush=True,
+                )
+                with open(step3_log, "a", encoding="utf-8") as lfp:
+                    lfp.write(
+                        f"\n=== [{utc_now_iso()}] STEP 3 ({idx}/{total_cmds}): {cmd_str} ===\n"
+                    )
+                    lfp.flush()
+                    rc = self._run_shell_command_pg(
+                        cmd_str=cmd_str,
+                        local_env=local_env,
+                        log_fp=lfp,
+                        timeout_sec=step3_timeout_sec,
+                    )
+                dur = round(time.time() - t0, 2)
+                cmd_records.append(
+                    {
+                        "index": idx,
+                        "command": cmd_str,
+                        "exit_code": int(rc),
+                        "wall_time_sec": dur,
+                    }
+                )
+
             summary["updated_at_utc"] = utc_now_iso()
             summary["key_artifact_sha256"] = self._collect_key_checksums()
             atomic_write_json(self.summary_json_path, summary)
 
-            if res.returncode != 0:
+            if rc != 0:
                 step_rec["status"] = "FAILED"
                 summary["status"] = "PARTIAL_HALTED"
                 summary["halt_reason"] = (
-                    f"Step 3 command #{idx} exited with code {res.returncode} (see {step3_log})"
+                    f"Step 3 command #{idx} exited with code {rc} (see {step3_log})"
                 )
                 summary["finished_at_utc"] = utc_now_iso()
                 atomic_write_json(self.summary_json_path, summary)
@@ -1190,7 +1466,7 @@ class Stage2DriveImporter:
                 raise RuntimeError(summary["halt_reason"])
 
             print(
-                f"[Step 3 Local CPU | {idx}/{len(step_cfg['commands'])}] OK in {dur:.1f}s",
+                f"[Step 3 Local CPU | {idx}/{total_cmds}] OK in {dur:.1f}s",
                 flush=True,
             )
 
@@ -1343,7 +1619,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     )
     ap.add_argument(
         "--drive-outputs-dir",
-        required=True,
+        required=False,
+        default=None,
         help="Path to downloaded Google Drive outputs folder OR folder containing split outputs-*.zip archives",
     )
     ap.add_argument(
@@ -1359,6 +1636,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="After importing all artifacts, run all 6 Step 3 evaluation commands locally on CPU",
     )
     ap.add_argument(
+        "--resume-step3",
+        action="store_true",
+        default=False,
+        help="Resume local CPU Step 3 directly from already-installed artifacts, skipping completed models",
+    )
+    ap.add_argument(
         "--manifest",
         default="stage2_run_manifest.json",
         help="Relative path to stage2_run_manifest.json (default: stage2_run_manifest.json)",
@@ -1371,8 +1654,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     ap.add_argument(
         "--step3-timeout-sec",
         type=int,
-        default=7200,
-        help="Timeout in seconds per Step 3 local CPU command (default: 7200)",
+        default=43200,
+        help="Timeout in seconds per Step 3 command / per model evaluation (default: 43200 = 12h)",
     )
     return ap
 
@@ -1393,6 +1676,30 @@ def main() -> None:
     os.chdir(repo_root)
 
     importer = Stage2DriveImporter(repo_root=repo_root, manifest_rel=args.manifest)
+
+    if args.resume_step3:
+        summary = importer.verify_installed_summary_for_resume()
+        print(
+            f"[resume] Verified all 11 installed Colab models & Step 1 outputs via SHA-256 "
+            f"({importer.summary_json_path}); skipping zip extraction & resuming Step 3 ...",
+            flush=True,
+        )
+        importer.execute_step3_local_direct(
+            summary=summary,
+            step3_timeout_sec=args.step3_timeout_sec,
+            resume_completed=True,
+        )
+        print(
+            f"[complete] Stage 2 Step 3 evaluation & figures COMPLETE -> {importer.report_md_path}",
+            flush=True,
+        )
+        return
+
+    if not args.drive_outputs_dir:
+        raise SystemExit(
+            "error: --drive-outputs-dir is required unless --resume-step3 is passed."
+        )
+
     outputs_root, source_info = resolve_or_extract_drive_outputs(
         Path(args.drive_outputs_dir).resolve(),
         Path(args.extract_dir).resolve(),

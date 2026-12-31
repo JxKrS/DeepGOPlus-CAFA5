@@ -95,6 +95,13 @@ This runbook executes **Stage 2 (Step 1 blind validation selection + all 11 Step
      --run-step3
    ```
 
+3. *(If Step 3 is ever interrupted mid-way after artifacts were already imported)* Resume local CPU Step 3 directly without re-extracting the Drive `.zip` archives or repeating already-evaluated models:
+   ```bash
+   cd /home/luumi/projects/DeepGOPlus-CAFA5 && \
+   /home/luumi/miniconda3/envs/deepgoplus-cafa5/bin/python -B import_stage2_from_drive.py \
+     --resume-step3
+   ```
+
 ---
 
 ## 7. Stage 3 Handoff Checklist
