@@ -1,0 +1,751 @@
+{
+  "manifest_version": "2.0.0-cleanroom",
+  "execution_mode": "colab_web_drive_zero_cli",
+  "status": "COMPLETE",
+  "halt_reason": null,
+  "started_at_utc": "2026-12-30T16:12:39Z",
+  "imported_at_utc": "2026-12-31T21:09:45Z",
+  "updated_at_utc": "2027-01-01T05:57:27Z",
+  "finished_at_utc": "2027-01-01T05:57:27Z",
+  "colab_models_wall_time_sec": 52581.92,
+  "total_wall_time_sec": 75835.2,
+  "git_branch": "fix/clean-room-remediation",
+  "git_commit": "b9ae67e",
+  "drive_import_source": {
+    "source_mode": "multipart_drive_zips",
+    "input_dir": "/mnt/c/Users/lmc/Downloads/stage2_outputs",
+    "extract_dir": "/tmp/stage2_drive_import",
+    "resolved_outputs_root": "/tmp/stage2_drive_import/outputs",
+    "matched_zips": [
+      "outputs-20261231T204251Z-1-001.zip",
+      "outputs-20261231T204251Z-1-002.zip",
+      "outputs-20261231T204251Z-1-003.zip",
+      "outputs-20261231T204251Z-1-004.zip",
+      "outputs-20261231T204251Z-1-005.zip",
+      "outputs-20261231T204251Z-1-006.zip"
+    ],
+    "skipped_unrelated_zips": []
+  },
+  "local_environment": {
+    "python_executable": "/home/luumi/miniconda3/envs/deepgoplus-cafa5/bin/python",
+    "python": "3.10.22",
+    "numpy": "1.23.5",
+    "pandas": "1.5.3",
+    "scipy": "1.15.3",
+    "sklearn": "1.7.2",
+    "h5py": "3.16.0",
+    "tensorflow": "2.15.1",
+    "click": "8.5.0"
+  },
+  "remote_environment": {
+    "recorded_at_utc": "2026-12-31T10:52:13Z",
+    "gpu_name": "NVIDIA L4",
+    "gpu_info": "NVIDIA L4, 23034 MiB, 580.82.07",
+    "bundle_sha256": "5ce05abc8b18444589ec52a06770701e6282194908da6ce12fd303d0592888e9",
+    "onto_py_sha256": "bae9770aa51a7d9921b812118da94197d55ae632a13b3c79cb8cd23cbd82819c",
+    "onto_py_sha256_verified": true,
+    "step0_npz_verified": true,
+    "disk_df_h": "Filesystem      Size  Used Avail Use% Mounted on\noverlay         236G  569M  236G   1% /",
+    "versions": {
+      "python": "3.13.18",
+      "TF_USE_LEGACY_KERAS": "1",
+      "tensorflow": "2.22.0",
+      "keras": "3.15.1",
+      "tf_keras": "2.22.0",
+      "numpy": "2.4.6",
+      "pandas": "2.2.3",
+      "scipy": "1.16.3",
+      "sklearn": "1.6.1",
+      "h5py": "3.14.0",
+      "click": "8.5.1"
+    },
+    "gpu_lock": {
+      "locked_gpu_name": "NVIDIA L4",
+      "locked_gpu_tier": "L4",
+      "gpu_info_full": "NVIDIA L4, 23034 MiB, 580.82.07",
+      "locked_at_utc": "2026-12-30T16:12:39Z",
+      "last_verified_at_utc": "2026-12-31T10:52:15Z",
+      "sessions": [
+        {
+          "started_at_utc": "2026-12-30T16:12:39Z",
+          "gpu_name": "NVIDIA L4",
+          "gpu_info_full": "NVIDIA L4, 23034 MiB, 580.82.07"
+        },
+        {
+          "resumed_at_utc": "2026-12-30T16:12:45Z",
+          "gpu_name": "NVIDIA L4",
+          "gpu_info_full": "NVIDIA L4, 23034 MiB, 580.82.07"
+        },
+        {
+          "resumed_at_utc": "2026-12-30T18:39:18Z",
+          "gpu_name": "NVIDIA L4",
+          "gpu_info_full": "NVIDIA L4, 23034 MiB, 580.82.07"
+        },
+        {
+          "resumed_at_utc": "2026-12-31T10:52:03Z",
+          "gpu_name": "NVIDIA L4",
+          "gpu_info_full": "NVIDIA L4, 23034 MiB, 580.82.07"
+        },
+        {
+          "resumed_at_utc": "2026-12-31T10:52:13Z",
+          "gpu_name": "NVIDIA L4",
+          "gpu_info_full": "NVIDIA L4, 23034 MiB, 580.82.07"
+        },
+        {
+          "resumed_at_utc": "2026-12-31T10:52:15Z",
+          "gpu_name": "NVIDIA L4",
+          "gpu_info_full": "NVIDIA L4, 23034 MiB, 580.82.07"
+        }
+      ]
+    }
+  },
+  "compute_units": {
+    "management_mode": "colab_web_browser_ui_plus_auto_runtime_unassign",
+    "locked_gpu_name": "NVIDIA L4",
+    "auto_disconnect_configured": true,
+    "final_active_sessions_verified_zero": true
+  },
+  "hyperparameter_selection": {
+    "selected_gamma": 0.0,
+    "selected_lap_lambda": 50.0,
+    "canonical_tag_alias_note": "Blind validation selected lap_lambda=50 (exact match to canonical *_lap50_prior file tags) and gamma=0."
+  },
+  "steps": {
+    "step_0_clean_2rel_anc2vec": {
+      "status": "COMPLETED_PREBUNDLED",
+      "outputs_sha256": {
+        "data/anc2vec_all.npz": "7e3cad032cb1363e1ea26a275754a2734d25b976a10d3f4f4eed8ce5ae58ad3b",
+        "data/label_emb_anc2vec.npz": "8da5d5ec292e485a8c4737db8deda91da40c27bb0b4b387fd1fdb99696be40e8",
+        "data/label_emb_random.npz": "f9fb4dfbcfc9e1ad974cf9829c2a3a7b9fd0979a00b612da4a6212b9a6c4b769",
+        "data/label_emb_anc2vec_shuffled_seed0.npz": "a5dc489358c439358f8b527e36f2d0eb381cb46a5c48bfbce69ae86ef6f83695"
+      }
+    },
+    "step_1_blind_validation_hyperparameter_selection": {
+      "sweep": {
+        "status": "COMPLETED",
+        "selected_gamma": 0.0,
+        "selected_lap_lambda": 50.0,
+        "wall_time_sec": 0.0
+      },
+      "pilot": {
+        "status": "COMPLETED",
+        "wall_time_sec": 0.0
+      }
+    },
+    "step_2_uniform_l4_cleanroom_training": {
+      "1": {
+        "order": 1,
+        "display_name": "Dense (Baseline)",
+        "manifest_tag": "dense",
+        "canonical_file_tag": "dense",
+        "status": "COMPLETED",
+        "attempts": 1,
+        "wall_time_sec": 4840.61,
+        "gpu_name": "NVIDIA L4",
+        "epochs_ran": 11,
+        "best_val_epoch": 7,
+        "best_val_loss": 0.02045,
+        "gamma_used": null,
+        "lap_lambda_used": null,
+        "h5_optional_stripped_for_tf215": true,
+        "training_csv_sha256": "37e341a16fd4a30d97cf601219d07e7a60f6d490f97fc3a4e33d0d51ea93a956",
+        "model_h5_sha256": "a0bdd6910360d85d0c24d3d5a55a73eeb9d31e94be5805548407eb4456504bb7",
+        "predictions_pkl_sha256": "3cc905b1544ae8df6ac5f64707e60ac6554605d73dcf8282a4e77748131cade0",
+        "valid_predictions_pkl_sha256": "1e4bdfeda4a1da0e9257a0795db6f9fc0d70ad8a65775393304210027a5f70ba",
+        "drive_bridge_artifacts": {
+          "model_dense.h5": {
+            "sha256": "5ac0d32496ca5c8ac037b41edc15ab40bbdd9a7542ff0c043ccf1523a33e16d4",
+            "size_bytes": 732437804
+          },
+          "preds_test_dense.npz": {
+            "sha256": "fedd03b6dbb5be511802586705e1ec1ddb92599027517662bbdc444c82526357",
+            "size_bytes": 37288281
+          },
+          "preds_valid_dense.npz": {
+            "sha256": "5ba5bd456f0c17ce0dc848a228d891304267b823d08fd1cd226138445aae6da6",
+            "size_bytes": 317070457
+          },
+          "training_dense.csv": {
+            "sha256": "37e341a16fd4a30d97cf601219d07e7a60f6d490f97fc3a4e33d0d51ea93a956",
+            "size_bytes": 511
+          }
+        },
+        "remote_cleanup_done": true
+      },
+      "2": {
+        "order": 2,
+        "display_name": "Dense+Prior",
+        "manifest_tag": "dense_prior",
+        "canonical_file_tag": "dense_prior",
+        "status": "COMPLETED",
+        "attempts": 1,
+        "wall_time_sec": 3574.88,
+        "gpu_name": "NVIDIA L4",
+        "epochs_ran": 8,
+        "best_val_epoch": 4,
+        "best_val_loss": 0.019844,
+        "gamma_used": null,
+        "lap_lambda_used": null,
+        "h5_optional_stripped_for_tf215": true,
+        "training_csv_sha256": "a164ed0e2c7ce21e92f82045da50177b1b05ca191d5945a10d97eb99258785a8",
+        "model_h5_sha256": "afb5ac9b488ea1d50c95f078a5828b21cc3fa861879020536236f0caddedc53e",
+        "predictions_pkl_sha256": "49f036d203c5879873b336b0b9a033236ca4f24c85fec961c100fd22c98329d4",
+        "valid_predictions_pkl_sha256": "217088fefd1c9144d13988325cd4fb7aca9b979637aec15a464963ba6ebce206",
+        "drive_bridge_artifacts": {
+          "model_dense_prior.h5": {
+            "sha256": "0801b11cef8cfdc9b1e9c639d229f2d402fe4c47294cae3d1abfa3da2ef5ce8f",
+            "size_bytes": 732541804
+          },
+          "preds_test_dense_prior.npz": {
+            "sha256": "744d69cf3a33181f288998d98b54b1c3f66d8c763451ee3993f4b75cfa636f20",
+            "size_bytes": 37153693
+          },
+          "preds_valid_dense_prior.npz": {
+            "sha256": "9397cf009b58019ff7b1f33ba95d279893e1d59869f921501db698f26bcdcee2",
+            "size_bytes": 315903023
+          },
+          "training_dense_prior.csv": {
+            "sha256": "a164ed0e2c7ce21e92f82045da50177b1b05ca191d5945a10d97eb99258785a8",
+            "size_bytes": 377
+          }
+        },
+        "remote_cleanup_done": true
+      },
+      "3": {
+        "order": 3,
+        "display_name": "Random Subspace",
+        "manifest_tag": "random_norm_prior",
+        "canonical_file_tag": "random_norm_prior",
+        "status": "COMPLETED",
+        "attempts": 1,
+        "wall_time_sec": 3378.19,
+        "gpu_name": "NVIDIA L4",
+        "epochs_ran": 8,
+        "best_val_epoch": 4,
+        "best_val_loss": 0.024082,
+        "gamma_used": null,
+        "lap_lambda_used": null,
+        "h5_optional_stripped_for_tf215": true,
+        "training_csv_sha256": "c60a52c350a4f97ca9b66d1e4c18b83e5a3516ad59f5934da57f2263e9abed5e",
+        "model_h5_sha256": "7e903f78038359d830b456e25c598d6d65bb8de3431f7745a1b77b55d094e248",
+        "predictions_pkl_sha256": "a4ecf742d30456aa0d6814a6ca036e05cce4e751e97aeb271ce4c44980c63bc3",
+        "valid_predictions_pkl_sha256": "db2891432037b72ee10bdf0a6f3a8a7713444dbc0c23aeff8651a9c08929fb22",
+        "drive_bridge_artifacts": {
+          "model_random_norm_prior.h5": {
+            "sha256": "00fa29c1b702795c38120080314171658edf39593cce5785aed4bb6965c41fbc",
+            "size_bytes": 165221596
+          },
+          "preds_test_random_norm_prior.npz": {
+            "sha256": "abe5c8ea229d986b2c3e82d961b5e102d739aeb7c471dab2ef4ba0d444a2dfbc",
+            "size_bytes": 36798959
+          },
+          "preds_valid_random_norm_prior.npz": {
+            "sha256": "f2e6ca146e4c7b6fea5c1b8ee00fe93e5ae1a9456127395dfa69a7dd5cb7b8d0",
+            "size_bytes": 312989865
+          },
+          "training_random_norm_prior.csv": {
+            "sha256": "c60a52c350a4f97ca9b66d1e4c18b83e5a3516ad59f5934da57f2263e9abed5e",
+            "size_bytes": 372
+          }
+        },
+        "remote_cleanup_done": true
+      },
+      "4": {
+        "order": 4,
+        "display_name": "Anc2Vec Subspace",
+        "manifest_tag": "anc2vec_norm_prior",
+        "canonical_file_tag": "anc2vec_norm_prior",
+        "status": "COMPLETED",
+        "attempts": 1,
+        "wall_time_sec": 3384.23,
+        "gpu_name": "NVIDIA L4",
+        "epochs_ran": 8,
+        "best_val_epoch": 4,
+        "best_val_loss": 0.022817,
+        "gamma_used": null,
+        "lap_lambda_used": null,
+        "h5_optional_stripped_for_tf215": true,
+        "training_csv_sha256": "7c22f7266153470d097cfefefbb6a71d9db3b3a34bd4acd6178370c415c69771",
+        "model_h5_sha256": "651083c54ef261d918a69abfe3c213da77d940d819c863ad4325d9a16d125757",
+        "predictions_pkl_sha256": "2cfe840148a039b51b393b7becaa23deeaabf5583534397ba85289dbbc31162b",
+        "valid_predictions_pkl_sha256": "5a7369c428f5dcb66d19f04080dd0f10b2017a4ec382ca05a0c671ead6dff3c4",
+        "drive_bridge_artifacts": {
+          "model_anc2vec_norm_prior.h5": {
+            "sha256": "51ece2d2e61a9cacf060d064e1bc4f7eb8366be0ae7636110ee025cf3bd31bd0",
+            "size_bytes": 165221596
+          },
+          "preds_test_anc2vec_norm_prior.npz": {
+            "sha256": "457d40edc45037e2399b9f70c5683ccf7ff1d2d0a515a55abd4bbbb085c5ab7d",
+            "size_bytes": 36969574
+          },
+          "preds_valid_anc2vec_norm_prior.npz": {
+            "sha256": "11ee7a0caad935ac5dd29bfb5e57675a6beddf040954fbad86c6080830a1cc70",
+            "size_bytes": 314363953
+          },
+          "training_anc2vec_norm_prior.csv": {
+            "sha256": "7c22f7266153470d097cfefefbb6a71d9db3b3a34bd4acd6178370c415c69771",
+            "size_bytes": 373
+          }
+        },
+        "remote_cleanup_done": true
+      },
+      "5": {
+        "order": 5,
+        "display_name": "Text Subspace",
+        "manifest_tag": "text_norm_prior",
+        "canonical_file_tag": "text_norm_prior",
+        "status": "COMPLETED",
+        "attempts": 1,
+        "wall_time_sec": 4204.24,
+        "gpu_name": "NVIDIA L4",
+        "epochs_ran": 10,
+        "best_val_epoch": 6,
+        "best_val_loss": 0.02208,
+        "gamma_used": null,
+        "lap_lambda_used": null,
+        "h5_optional_stripped_for_tf215": true,
+        "training_csv_sha256": "98a0dff892caf7fba01bc6a10e6bbf6f5787e04496419eed1874bc49d1d0e63c",
+        "model_h5_sha256": "5adb77646360a7f50143002dff3cc73ed4f0d22c674d7f4795ed4313bf8c9d96",
+        "predictions_pkl_sha256": "9ff92c957a833b63b74c586a44dcb8c833da48c33a51d1fc693627b00e1a8bd4",
+        "valid_predictions_pkl_sha256": "26ea2e57b53468392906f51fc3fea344c2c4059070cdf9095cd360b8c6ddf5ea",
+        "drive_bridge_artifacts": {
+          "model_text_norm_prior.h5": {
+            "sha256": "12b61fcb7cafbcae463396270629bd3bccea0fc82aea32d7e6ef79edf06dbe4b",
+            "size_bytes": 165221596
+          },
+          "preds_test_text_norm_prior.npz": {
+            "sha256": "480ef8464bc2e413b05208443203669efa418003992851e98110ba9492cfe559",
+            "size_bytes": 37169855
+          },
+          "preds_valid_text_norm_prior.npz": {
+            "sha256": "29ac906cf1fe3870c486ec071a211a3d43144ca19271b1190e37db710cec550c",
+            "size_bytes": 316131625
+          },
+          "training_text_norm_prior.csv": {
+            "sha256": "98a0dff892caf7fba01bc6a10e6bbf6f5787e04496419eed1874bc49d1d0e63c",
+            "size_bytes": 466
+          }
+        },
+        "remote_cleanup_done": true
+      },
+      "6": {
+        "order": 6,
+        "display_name": "Cooc Subspace",
+        "manifest_tag": "cooc_norm_prior",
+        "canonical_file_tag": "cooc_norm_prior",
+        "status": "COMPLETED",
+        "attempts": 1,
+        "wall_time_sec": 3374.07,
+        "gpu_name": "NVIDIA L4",
+        "epochs_ran": 8,
+        "best_val_epoch": 4,
+        "best_val_loss": 0.02082,
+        "gamma_used": null,
+        "lap_lambda_used": null,
+        "h5_optional_stripped_for_tf215": true,
+        "training_csv_sha256": "dbe508e5d93588ce15cfbc17320cfb82e5a5336891dc4aea8c06e0754c64aa27",
+        "model_h5_sha256": "0f4e07901e41c3e02cd16439f5ff4a7ace165f79ead5848eccf62b45a26ea3a4",
+        "predictions_pkl_sha256": "8f231129bd29bd6c5be9ba569eb89f489f6e28a2bf692a3b22b38010889dc0a1",
+        "valid_predictions_pkl_sha256": "437861d835462b25c01c93ef0a92bc5ad1b6ad55e8bdd4014bdf38c70885c711",
+        "drive_bridge_artifacts": {
+          "model_cooc_norm_prior.h5": {
+            "sha256": "504940068d945357bc719efeefe548cb9b7b2a18192c52929f6eadcc630da914",
+            "size_bytes": 165221596
+          },
+          "preds_test_cooc_norm_prior.npz": {
+            "sha256": "3784c94bacce08798a87c8bac4af5e4d13c114f581743f74fe1b555f84bc74ac",
+            "size_bytes": 36947535
+          },
+          "preds_valid_cooc_norm_prior.npz": {
+            "sha256": "4d74395d0ca2a54c85bc457f0310b50698b819e88f776cf9ebf646aff905d4f0",
+            "size_bytes": 314188636
+          },
+          "training_cooc_norm_prior.csv": {
+            "sha256": "dbe508e5d93588ce15cfbc17320cfb82e5a5336891dc4aea8c06e0754c64aa27",
+            "size_bytes": 376
+          }
+        },
+        "remote_cleanup_done": true
+      },
+      "7": {
+        "order": 7,
+        "display_name": "Random SemLap",
+        "manifest_tag": "random_lap_prior",
+        "canonical_file_tag": "random_lap50_prior",
+        "status": "COMPLETED",
+        "attempts": 1,
+        "wall_time_sec": 6676.68,
+        "gpu_name": "NVIDIA L4",
+        "epochs_ran": 12,
+        "best_val_epoch": 10,
+        "best_val_loss": 0.020672,
+        "gamma_used": 0.0,
+        "lap_lambda_used": 50.0,
+        "h5_optional_stripped_for_tf215": true,
+        "training_csv_sha256": "3881abc6717a7e229537c26a2cc4a55044a2ab5755a43a9174d428456cb11baa",
+        "model_h5_sha256": "dbaf0803a6a04af203a72e8968da290d8b98977be7154f3d7be681c819f00e19",
+        "predictions_pkl_sha256": "1801861597c99ccae66f732bfc4a7ed92526f48560c81683aaebbf2b57dacff5",
+        "valid_predictions_pkl_sha256": "dae079148333937d9b936455cc1b50fb8ef472902914b6d98f257d80111b66b6",
+        "drive_bridge_artifacts": {
+          "model_random_lap50_prior.h5": {
+            "sha256": "78883cfdea7aa00ddb4e058aa5e9b6c66def9e793b6389f32113ddc43977a12b",
+            "size_bytes": 732437116
+          },
+          "preds_test_random_lap50_prior.npz": {
+            "sha256": "17f02d4d938dab16be82da3286d2e03ebb4466646bd3ce82a031cd00f5f5ff61",
+            "size_bytes": 36931533
+          },
+          "preds_valid_random_lap50_prior.npz": {
+            "sha256": "92bf10d80fa9ef8020e1960b0564f7cf61b5271e46567741e04b211f72046ad7",
+            "size_bytes": 313956372
+          },
+          "training_random_lap50_prior.csv": {
+            "sha256": "3881abc6717a7e229537c26a2cc4a55044a2ab5755a43a9174d428456cb11baa",
+            "size_bytes": 555
+          }
+        },
+        "remote_cleanup_done": true
+      },
+      "8": {
+        "order": 8,
+        "display_name": "Anc2Vec SemLap",
+        "manifest_tag": "anc2vec_lap_prior",
+        "canonical_file_tag": "anc2vec_lap50_prior",
+        "status": "COMPLETED",
+        "attempts": 1,
+        "wall_time_sec": 6011.88,
+        "gpu_name": "NVIDIA L4",
+        "epochs_ran": 11,
+        "best_val_epoch": 7,
+        "best_val_loss": 0.020598,
+        "gamma_used": 0.0,
+        "lap_lambda_used": 50.0,
+        "h5_optional_stripped_for_tf215": true,
+        "training_csv_sha256": "7134b247e0f21ecf7704485772ce4076949d1600299235a05cb5c0f90d49d746",
+        "model_h5_sha256": "7c7d653766f1a059646ddb8f36e03863d6d288c4cc6fc1f707d7ca6fd33cb320",
+        "predictions_pkl_sha256": "717d202cdf1567fa2c8af0001bc7d5d6ba628b1850de5fc8eb3dac50c4a76987",
+        "valid_predictions_pkl_sha256": "6f6c4195f54dbf042a74a1d6667b3099ff73100817bc4f4356b9d40c2d4ec4ad",
+        "drive_bridge_artifacts": {
+          "model_anc2vec_lap50_prior.h5": {
+            "sha256": "bbc1b0b41ee8a5c55f4468dbf39e74ac97cc5ce867b9a2dfb612d2172525129b",
+            "size_bytes": 732437116
+          },
+          "preds_test_anc2vec_lap50_prior.npz": {
+            "sha256": "b0fb0baa08ca750b940d000efcb2175407f43cea971d9e63f0ea9bd4921a9836",
+            "size_bytes": 37262892
+          },
+          "preds_valid_anc2vec_lap50_prior.npz": {
+            "sha256": "83dbd8c7c8301eeb175655623455cf7a512d4c32deaf212837cac890e983166c",
+            "size_bytes": 316942224
+          },
+          "training_anc2vec_lap50_prior.csv": {
+            "sha256": "7134b247e0f21ecf7704485772ce4076949d1600299235a05cb5c0f90d49d746",
+            "size_bytes": 509
+          }
+        },
+        "remote_cleanup_done": true
+      },
+      "9": {
+        "order": 9,
+        "display_name": "Text SemLap",
+        "manifest_tag": "text_lap_prior",
+        "canonical_file_tag": "text_lap50_prior",
+        "status": "COMPLETED",
+        "attempts": 1,
+        "wall_time_sec": 6010.22,
+        "gpu_name": "NVIDIA L4",
+        "epochs_ran": 11,
+        "best_val_epoch": 7,
+        "best_val_loss": 0.02079,
+        "gamma_used": 0.0,
+        "lap_lambda_used": 50.0,
+        "h5_optional_stripped_for_tf215": true,
+        "training_csv_sha256": "e80f4337506eba6246c1a256bef9443d9eb4a8f4e793fe32dc5b7d804bbe4260",
+        "model_h5_sha256": "659261556dd4dafc3d8cbd35d70979132402af301a7fa49b66f3fd39e10d44f6",
+        "predictions_pkl_sha256": "73dfcfc474bbcf12c2a31909b3f772d40d328d62034159e8c5e8f7f8cd501363",
+        "valid_predictions_pkl_sha256": "f36b18d952866673143b8be0331927e8d866c6875f458377390199afa07333c2",
+        "drive_bridge_artifacts": {
+          "model_text_lap50_prior.h5": {
+            "sha256": "f080658371701f35a66e1580ee54ca6a2ada1a9a53a3ea8f7be7f95eb8ca474b",
+            "size_bytes": 732437116
+          },
+          "preds_test_text_lap50_prior.npz": {
+            "sha256": "9f0ddd2068d1956126b3d62634587f51d84146c0c9177a5d02310089a4a12664",
+            "size_bytes": 37204308
+          },
+          "preds_valid_text_lap50_prior.npz": {
+            "sha256": "81f186eacc9b8b0336bb8d12931ba12e4df35efd1da4687d2cef8c76c64a19fa",
+            "size_bytes": 316461731
+          },
+          "training_text_lap50_prior.csv": {
+            "sha256": "e80f4337506eba6246c1a256bef9443d9eb4a8f4e793fe32dc5b7d804bbe4260",
+            "size_bytes": 512
+          }
+        },
+        "remote_cleanup_done": true
+      },
+      "10": {
+        "order": 10,
+        "display_name": "Cooc SemLap",
+        "manifest_tag": "cooc_lap_prior",
+        "canonical_file_tag": "cooc_lap50_prior",
+        "status": "COMPLETED",
+        "attempts": 1,
+        "wall_time_sec": 4389.71,
+        "gpu_name": "NVIDIA L4",
+        "epochs_ran": 8,
+        "best_val_epoch": 4,
+        "best_val_loss": 0.0205,
+        "gamma_used": 0.0,
+        "lap_lambda_used": 50.0,
+        "h5_optional_stripped_for_tf215": true,
+        "training_csv_sha256": "aa0f3c74557f6710b3c0643403a3927b9706856a2958c93121dc9fff953eecdc",
+        "model_h5_sha256": "97fbf5a6eff41285403d5811fe0d11ef84b145f0e5f0a247236abad0a85465dd",
+        "predictions_pkl_sha256": "994c3a01d4f4f32bacd9e272f4ed784d3016035f3f9a1918a7258939792daa5b",
+        "valid_predictions_pkl_sha256": "0cdd141afd5ce2ad7f5492a548d6effefd21e1f1328afa2b1fb4d78ef2349806",
+        "drive_bridge_artifacts": {
+          "model_cooc_lap50_prior.h5": {
+            "sha256": "ded70fab8931bd7e8ebb81a92b7941357af43816de2a77028aadab3823ebcf79",
+            "size_bytes": 732437116
+          },
+          "preds_test_cooc_lap50_prior.npz": {
+            "sha256": "67e5115c4eead401a8e8d2381d16c953c2f0cad657bbca5fb790689bf77e39c1",
+            "size_bytes": 37101705
+          },
+          "preds_valid_cooc_lap50_prior.npz": {
+            "sha256": "dcb5c48113cf5fb055f6d1c645e6337ad8784e3873007ae298d01ec732228b0a",
+            "size_bytes": 315476278
+          },
+          "training_cooc_lap50_prior.csv": {
+            "sha256": "aa0f3c74557f6710b3c0643403a3927b9706856a2958c93121dc9fff953eecdc",
+            "size_bytes": 380
+          }
+        },
+        "remote_cleanup_done": true
+      },
+      "11": {
+        "order": 11,
+        "display_name": "Shuffled Anc2Vec SemLap",
+        "manifest_tag": "anc2vec_shuffled_lap50_prior",
+        "canonical_file_tag": "anc2vec_shuffled_lap50_prior",
+        "status": "COMPLETED",
+        "attempts": 1,
+        "wall_time_sec": 6737.21,
+        "gpu_name": "NVIDIA L4",
+        "epochs_ran": 12,
+        "best_val_epoch": 11,
+        "best_val_loss": 0.020724,
+        "gamma_used": 0.0,
+        "lap_lambda_used": 50.0,
+        "h5_optional_stripped_for_tf215": true,
+        "training_csv_sha256": "02ee7222dfa48ba0190ac370ad5ea2d5787cee3b39ef22a336aa0ee6503d34ae",
+        "model_h5_sha256": "f96ed5f7a0d40ffe1ba02ddfc8565022d2bd11d33460e64cb153bf7d5aa13fef",
+        "predictions_pkl_sha256": "4bd62dbced9e93e52c8d7f7ce9107cc2dea490419e2bd00388fd40eb7e0509e3",
+        "valid_predictions_pkl_sha256": "920d1e8b09bf3c4adece96fcfe66460dbe92387667bd16382b504c3149a216e7",
+        "drive_bridge_artifacts": {
+          "model_anc2vec_shuffled_lap50_prior.h5": {
+            "sha256": "28720679c8e4c98017084f7f3166bd3ccd5a76df6254623032d0e31534c720a8",
+            "size_bytes": 732437116
+          },
+          "preds_test_anc2vec_shuffled_lap50_prior.npz": {
+            "sha256": "bcc1cc65ae67be19e3fd6c041073b44bb9a4e4dbd641b859a40301b4f8d6430d",
+            "size_bytes": 36976000
+          },
+          "preds_valid_anc2vec_shuffled_lap50_prior.npz": {
+            "sha256": "1aef04d1d1384ca8eb49c222258dea1618f997d9307c29550fda58761e43894a",
+            "size_bytes": 314384437
+          },
+          "training_anc2vec_shuffled_lap50_prior.csv": {
+            "sha256": "02ee7222dfa48ba0190ac370ad5ea2d5787cee3b39ef22a336aa0ee6503d34ae",
+            "size_bytes": 556
+          }
+        },
+        "remote_cleanup_done": true
+      }
+    },
+    "step_3_cleanroom_alpha_tuning_and_evaluation": {
+      "status": "COMPLETED",
+      "execution_mode": "direct_local_cpu_zero_cli",
+      "commands": [
+        {
+          "index": 1,
+          "command": "for o in mf bp cc; do python -B evaluate_deepgoplus.py -o $o -trdf data/train_part.pkl -tsdf data/test_data.pkl -tf data/terms.pkl -dsf data/test_diamond.res -mf metadata/alphas_diamond_only.json --out-dir results --out-txt results_cafa5/diamond_only_${o}.txt; done",
+          "status": "SKIPPED_RESUMED",
+          "exit_code": 0,
+          "wall_time_sec": 0.0
+        },
+        {
+          "index": 2,
+          "command": "for tag in dense dense_prior random_norm_prior anc2vec_norm_prior text_norm_prior cooc_norm_prior random_lap50_prior anc2vec_lap50_prior text_lap50_prior cooc_lap50_prior anc2vec_shuffled_lap50_prior; do FORCE=1 ALLOW_PARALLEL=1 bash eval_head.sh $tag; done",
+          "exit_code": 0,
+          "wall_time_sec": 12902.71,
+          "per_model_evaluations": [
+            {
+              "tag": "dense",
+              "status": "SKIPPED_RESUMED",
+              "alphas": {
+                "mf": 0.6,
+                "bp": 0.7,
+                "cc": 0.59
+              },
+              "wall_time_sec": 0.0
+            },
+            {
+              "tag": "dense_prior",
+              "status": "SKIPPED_RESUMED",
+              "alphas": {
+                "mf": 0.56,
+                "bp": 0.69,
+                "cc": 0.57
+              },
+              "wall_time_sec": 0.0
+            },
+            {
+              "tag": "random_norm_prior",
+              "status": "SKIPPED_RESUMED",
+              "alphas": {
+                "mf": 0.6,
+                "bp": 0.74,
+                "cc": 0.67
+              },
+              "wall_time_sec": 0.0
+            },
+            {
+              "tag": "anc2vec_norm_prior",
+              "status": "SKIPPED_RESUMED",
+              "alphas": {
+                "mf": 0.6,
+                "bp": 0.74,
+                "cc": 0.64
+              },
+              "wall_time_sec": 0.0
+            },
+            {
+              "tag": "text_norm_prior",
+              "status": "SKIPPED_RESUMED",
+              "alphas": {
+                "mf": 0.61,
+                "bp": 0.74,
+                "cc": 0.64
+              },
+              "wall_time_sec": 0.0
+            },
+            {
+              "tag": "cooc_norm_prior",
+              "status": "COMPLETED",
+              "alphas": {
+                "mf": 0.66,
+                "bp": 0.71,
+                "cc": 0.62
+              },
+              "wall_time_sec": 2487.97
+            },
+            {
+              "tag": "random_lap50_prior",
+              "status": "COMPLETED",
+              "alphas": {
+                "mf": 0.58,
+                "bp": 0.74,
+                "cc": 0.6
+              },
+              "wall_time_sec": 2519.53
+            },
+            {
+              "tag": "anc2vec_lap50_prior",
+              "status": "COMPLETED",
+              "alphas": {
+                "mf": 0.61,
+                "bp": 0.71,
+                "cc": 0.62
+              },
+              "wall_time_sec": 2747.28
+            },
+            {
+              "tag": "text_lap50_prior",
+              "status": "COMPLETED",
+              "alphas": {
+                "mf": 0.61,
+                "bp": 0.74,
+                "cc": 0.56
+              },
+              "wall_time_sec": 2254.25
+            },
+            {
+              "tag": "cooc_lap50_prior",
+              "status": "COMPLETED",
+              "alphas": {
+                "mf": 0.57,
+                "bp": 0.74,
+                "cc": 0.6
+              },
+              "wall_time_sec": 1486.63
+            },
+            {
+              "tag": "anc2vec_shuffled_lap50_prior",
+              "status": "COMPLETED",
+              "alphas": {
+                "mf": 0.56,
+                "bp": 0.71,
+                "cc": 0.6
+              },
+              "wall_time_sec": 1406.89
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "command": "python -B collect_results.py --dir results_cafa5 --out-csv results_cafa5/comparison.csv",
+          "exit_code": 0,
+          "wall_time_sec": 0.37
+        },
+        {
+          "index": 4,
+          "command": "python -B eval_class_auc.py --go-file data/go.obo --terms-file data/terms.pkl --train-data-file data/train_part.pkl --out-csv results_cafa5/class_auc_comparison.csv",
+          "exit_code": 0,
+          "wall_time_sec": 59.57
+        },
+        {
+          "index": 5,
+          "command": "python -B eval_supplementary.py --go-file data/go.obo --ia-file data/cafa5_eval/IA_t0.tsv --terms-file data/terms.pkl --train-data-file data/train_part.pkl --test-diamond-file data/test_diamond.res --n-boot 2000 --out-dir results_cafa5/supplementary",
+          "exit_code": 0,
+          "wall_time_sec": 9643.17
+        },
+        {
+          "index": 6,
+          "command": "python -B thesis_paper/generate_thesis_figures.py --comparison-csv results_cafa5/comparison.csv --class-auc-csv results_cafa5/class_auc_comparison.csv --train-stats-json data/clean_data_stats.json --out-dir thesis_paper/figures",
+          "exit_code": 0,
+          "wall_time_sec": 2.98
+        }
+      ],
+      "wall_time_sec": 22609.1
+    }
+  },
+  "key_artifact_sha256": {
+    "results_cafa5/stage1_blind_val_sweep.csv": "b9cf35e05fed164d54ea1d4f2fd0e1765c57700ff81c6055255dda6d7fb8efe3",
+    "results_cafa5/stage1_blind_val_sweep.json": "fb7ce33f700dac4734af36ac3680685402ae8c313cb0b4bcf2601a41f6d3ab88",
+    "results_cafa5/stage2_blind_val_pilot.csv": "c9014913ec0419b4b746dd01a31fc0e3e6ccd180512a674d3d41445a93744d70",
+    "results_cafa5/stage2_blind_val_pilot.json": "940a48df77c34c0347029c68c6b3768c05c82a5f15e4e671ed5e712d9d04b071",
+    "results_cafa5/comparison.csv": "bbec9924d11bea2dddead556d8a512e87a4094eafe7d0897c277a7f989fb5822",
+    "results_cafa5/class_auc_comparison.csv": "feac2ff8b0b3c842d8df8843b98e50d15b4793c16ef7f8f991b8dffcf99473b0",
+    "results_cafa5/supplementary/protein_centric_full.csv": "94fefd19a6ab41dfec9e34f0fc566a8448e2d7662bdb5e2b9db41151d29e000d",
+    "results_cafa5/supplementary/frequency_bins_class_metrics.csv": "eb3be3bcc707f40baf6bebd0e9ec638770a24a5ce586b5641eca349b3cfddeed",
+    "results_cafa5/supplementary/paired_bootstrap_tests.csv": "9d163c6da6f48958398ffa27f4cab9d2988680d546616290b8a11c5cd40ad8b9",
+    "results_cafa5/supplementary/supplementary_summary.json": "40425e67fa02843f6ac13f365ae5109ee139d9bcf7ebe6f15209968c293aed70",
+    "data/training_dense.csv": "37e341a16fd4a30d97cf601219d07e7a60f6d490f97fc3a4e33d0d51ea93a956",
+    "data/training_dense_prior.csv": "a164ed0e2c7ce21e92f82045da50177b1b05ca191d5945a10d97eb99258785a8",
+    "data/training_random_norm_prior.csv": "c60a52c350a4f97ca9b66d1e4c18b83e5a3516ad59f5934da57f2263e9abed5e",
+    "data/training_anc2vec_norm_prior.csv": "7c22f7266153470d097cfefefbb6a71d9db3b3a34bd4acd6178370c415c69771",
+    "data/training_text_norm_prior.csv": "98a0dff892caf7fba01bc6a10e6bbf6f5787e04496419eed1874bc49d1d0e63c",
+    "data/training_cooc_norm_prior.csv": "dbe508e5d93588ce15cfbc17320cfb82e5a5336891dc4aea8c06e0754c64aa27",
+    "data/training_random_lap50_prior.csv": "3881abc6717a7e229537c26a2cc4a55044a2ab5755a43a9174d428456cb11baa",
+    "data/training_anc2vec_lap50_prior.csv": "7134b247e0f21ecf7704485772ce4076949d1600299235a05cb5c0f90d49d746",
+    "data/training_text_lap50_prior.csv": "e80f4337506eba6246c1a256bef9443d9eb4a8f4e793fe32dc5b7d804bbe4260",
+    "data/training_cooc_lap50_prior.csv": "aa0f3c74557f6710b3c0643403a3927b9706856a2958c93121dc9fff953eecdc",
+    "data/training_anc2vec_shuffled_lap50_prior.csv": "02ee7222dfa48ba0190ac370ad5ea2d5787cee3b39ef22a336aa0ee6503d34ae",
+    "thesis_paper/figures/fig_3_1_architecture.png": "5f9b9cf6d61e0ba5376c2356368d8521d1e3e66d8ce606f82ce723bbddeed30c",
+    "thesis_paper/figures/fig_3_2_adaptive_weights.png": "727b1de56977b27be3c89ad304929ea3fbd4cd0926d6def850fbd6812547e974",
+    "thesis_paper/figures/fig_5_1_cnn_fmax_recovery.png": "fe6721b2a407454cc382ed38a2cae2de016473f6a0179e31d92c1bcc9980cc8a",
+    "thesis_paper/figures/fig_5_2_hybrid_comparison.png": "6d991f702f8e8e617b549c9e574cb9ee22541db83f08b49d9ba0aeb9d2358cdb",
+    "thesis_paper/figures/fig_5_3_macro_vs_rare_auroc.png": "5ef10301b8768037ef764d71b72332fd50f1fa2411213792abf3ff5f57164bbd"
+  }
+}

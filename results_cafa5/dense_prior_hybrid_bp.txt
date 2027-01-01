@@ -1,0 +1,11 @@
+Length of test set: 1673
+alpha (bp) = 0.69
+missing_ia_terms: 0
+threshold: 0.1300
+Smin: 26.697
+Fmax: 0.376
+wFmax: 0.353
+wFmax_threshold: 0.1300
+AUPR: 0.289
+wAUPR: 0.258
+AUPR_unanchored_001: 0.273
