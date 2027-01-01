@@ -116,7 +116,7 @@ diff -u results_cafa5/comparison.csv /tmp/comparison_repro.csv
 
 Heavy binary checkpoints, predictions, embeddings, splits, and DIAMOND alignments are distributed outside Git in three modular SHA-256-verified archives at:
 
-**Archive Bundle URL:** `[INSERT_GOOGLE_DRIVE_OR_ZENODO_URL]`
+**Archive Bundle URL:** `https://drive.google.com/drive/folders/1pbySq578Gc7B86i19SpjmcIK--aIqREC?usp=sharing`
 
 Download `SHA256SUMS.txt` and the required `.tar.gz` archives, verify cryptographic integrity, and extract directly into the repository root:
 
