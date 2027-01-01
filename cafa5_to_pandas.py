@@ -1,11 +1,14 @@
 #!/usr/bin/env python
-"""Convert CAFA 5 data into the DataFrame schema DeepGOPlus expects.
+"""Convert CAFA 5 raw inputs into clean-room DataFrames with strict 2-relation GO closure.
 
-  python cafa5_to_pandas.py train   # Kaggle train FASTA + train_terms.tsv -> data/swissprot.pkl
+  python cafa5_to_pandas.py train   # Kaggle train_sequences.fasta + train_terms.tsv -> data/train_data.pkl
   python cafa5_to_pandas.py test    # Kaggle testsuperset.fasta + CAFA 5 eval ground truth
-                                    #   -> data/test_data.pkl  (+ leakage check against training)
+                                    #   -> data/test_data.pkl (+ exact ID & sequence deduplication)
 
-Replaces cafa6_to_pandas.py. Run from the repository root.
+Clean-room guarantees (MED-01, LOW-03):
+  * Strict 2-relation GO True-Path propagation (`is_a` and `part_of` ONLY; zero regulatory edges).
+  * Explicit `term_id not in go.ont` validation before ancestor lookup so unknown/obsolete GO IDs
+    are accurately counted and logged (fixing the dead `except KeyError` check).
 """
 
 import logging
@@ -19,9 +22,6 @@ logging.basicConfig(
     level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
 
 
-# ----------------------------------------------------------------------------
-# helpers
-# ----------------------------------------------------------------------------
 def read_fasta_simple(path):
     """Return (headers, sequences). Header = text after '>' (whole line)."""
     headers, seqs = [], []
@@ -45,11 +45,7 @@ def read_fasta_simple(path):
 
 
 def id_candidates(header):
-    """Possible IDs for a FASTA header, most specific first.
-
-    'sp|A0A0C5B5G6|MOTSC_HUMAN Mito...'  -> [raw token, 'A0A0C5B5G6', 'MOTSC_HUMAN']
-    'A0A0C5B5G6 9606'                    -> ['A0A0C5B5G6']
-    """
+    """Possible IDs for a FASTA header, most specific first."""
     token = header.split()[0]
     parts = token.split('|')
     if len(parts) >= 3:
@@ -75,26 +71,32 @@ def taxon_of(header):
     return ''
 
 
-def propagate(go, terms, missing):
-    """Union of ancestors of all terms. Unknown terms are recorded in `missing`."""
+def propagate(go, terms, missing, missing_occurrences=None):
+    """Union of strict 2-relation (`is_a` + `part_of`) ancestors of all terms.
+
+    Explicitly tests `term_id not in go.ont` before `go.get_anchestors(term_id)` (LOW-03 fix).
+    """
     out = set()
     for t in terms:
-        try:
-            out |= go.get_anchestors(t)
-        except KeyError:
+        if t not in go.ont:
             missing.add(t)
-    return list(out)
+            if missing_occurrences is not None:
+                missing_occurrences[0] += 1
+            continue
+        out |= go.get_anchestors(t)
+    return sorted(out)
 
 
 def build_df(ids, headers, seqs, annots, go, is_target):
     missing = set()
+    missing_occurrences = [0]
     rows = {k: [] for k in [
         'proteins', 'accessions', 'sequences', 'annotations', 'interpros',
         'orgs', 'exp_annotations', 'prop_annotations', 'cafa_target']}
     for pid, header, seq in zip(ids, headers, seqs):
         terms = sorted(set(annots[pid]))
-        prop = propagate(go, terms, missing)
-        if not prop:            # none of its terms exist in the GO file
+        prop = propagate(go, terms, missing, missing_occurrences)
+        if not prop:
             continue
         rows['proteins'].append(pid)
         rows['accessions'].append(pid)
@@ -107,8 +109,11 @@ def build_df(ids, headers, seqs, annots, go, is_target):
         rows['cafa_target'].append(is_target)
     if missing:
         logging.warning(
-            '%d GO terms not found in the GO file (skipped), e.g. %s',
-            len(missing), sorted(missing)[:5])
+            '%d distinct unknown/obsolete GO terms (%d occurrences) not found in %s (skipped), e.g. %s',
+            len(missing), missing_occurrences[0], getattr(go, 'filename', 'GO file'),
+            sorted(missing)[:5])
+    else:
+        logging.info('Unknown/obsolete GO term check: 0 unknown GO IDs encountered.')
     return pd.DataFrame(rows)
 
 
@@ -117,18 +122,18 @@ def cli():
     pass
 
 
-# ----------------------------------------------------------------------------
-# train
-# ----------------------------------------------------------------------------
 @cli.command()
 @ck.option('--go-file', default='data/go.obo', help='GO file (OBO)')
 @ck.option('--fasta', default='data/train_sequences.fasta')
 @ck.option('--terms-file', default='data/train_terms.tsv',
            help='Kaggle train_terms.tsv (EntryID, term, aspect)')
-@ck.option('--out-file', default='data/swissprot.pkl')
-def train(go_file, fasta, terms_file, out_file):
-    logging.info('Loading GO ontology: %s', go_file)
-    go = Ontology(go_file, with_rels=True)
+@ck.option('--out-file', default='data/train_data.pkl')
+@ck.option('--include-regulates', is_flag=True, default=False,
+           help='Diagnostic opt-in only: traverse regulatory edges (default False = strict is_a+part_of)')
+def train(go_file, fasta, terms_file, out_file, include_regulates):
+    logging.info('Loading GO ontology (%s): %s',
+                 '5-rel diagnostic' if include_regulates else 'strict 2-rel is_a+part_of', go_file)
+    go = Ontology(go_file, with_rels=True, include_regulates=include_regulates)
 
     logging.info('Loading annotations: %s', terms_file)
     tsv = pd.read_csv(terms_file, sep='\t', dtype=str)
@@ -160,15 +165,8 @@ def train(go_file, fasta, terms_file, out_file):
     logging.info('Saved %d proteins to %s', len(df), out_file)
 
 
-# ----------------------------------------------------------------------------
-# test
-# ----------------------------------------------------------------------------
 def read_eval(path):
-    """Read a CAFA 5 ground-truth TSV with unknown column layout.
-
-    Detects a header row and the GO-term column; the first other column is
-    taken as the protein ID. The detected layout is logged for checking.
-    """
+    """Read a CAFA 5 ground-truth TSV and auto-detect protein ID and GO-term columns."""
     with open(path) as f:
         first = f.readline().rstrip('\n').split('\t')
     has_header = not any(x.startswith('GO:') for x in first)
@@ -182,7 +180,6 @@ def read_eval(path):
     id_col = next(c for c in df.columns if c != term_col)
     logging.info('Eval file layout: header=%s, columns=%s, id column=%r, term column=%r',
                  has_header, list(df.columns), id_col, term_col)
-    logging.info('First rows:\n%s', df.head(3).to_string())
     return df, id_col, term_col
 
 
@@ -193,15 +190,18 @@ def read_eval(path):
 @ck.option('--eval-file',
            default='data/cafa5_eval/eval_terms_no_knowledge_2025_03.tsv',
            help='CAFA 5 ground truth (protein, GO term)')
-@ck.option('--train-file', default='data/swissprot.pkl',
-           help='Training DataFrame, used for the leakage check')
+@ck.option('--train-file', default='data/train_data.pkl',
+           help='Full train+val DataFrame, used for exact ID and exact-sequence deduplication')
 @ck.option('--out-file', default='data/test_data.pkl')
 @ck.option('--ids-file', default='data/test_ids.txt')
 @ck.option('--keep-overlap', is_flag=True,
            help='Keep test proteins that are also in training (by ID or exact sequence)')
-def test(go_file, fasta, eval_file, train_file, out_file, ids_file, keep_overlap):
-    logging.info('Loading GO ontology: %s', go_file)
-    go = Ontology(go_file, with_rels=True)
+@ck.option('--include-regulates', is_flag=True, default=False,
+           help='Diagnostic opt-in only: traverse regulatory edges (default False = strict is_a+part_of)')
+def test(go_file, fasta, eval_file, train_file, out_file, ids_file, keep_overlap, include_regulates):
+    logging.info('Loading GO ontology (%s): %s',
+                 '5-rel diagnostic' if include_regulates else 'strict 2-rel is_a+part_of', go_file)
+    go = Ontology(go_file, with_rels=True, include_regulates=include_regulates)
 
     ev, id_col, term_col = read_eval(eval_file)
     ev[id_col] = ev[id_col].map(bare_id)
@@ -224,10 +224,8 @@ def test(go_file, fasta, eval_file, train_file, out_file, ids_file, keep_overlap
     if len(ids) < 0.9 * len(truth):
         absent = sorted(set(truth) - seen)[:5]
         raise SystemExit(
-            'Fewer than 90%% of ground-truth proteins have a sequence (e.g. missing: %s). '
-            'Likely an ID format mismatch between the eval file and the FASTA.' % absent)
+            'Fewer than 90%% of ground-truth proteins have a sequence (e.g. missing: %s).' % absent)
 
-    # ---- leakage check against the training set ----
     train_df = pd.read_pickle(train_file)
     train_ids = set(train_df['proteins'])
     train_seqs = set(train_df['sequences'])
@@ -250,6 +248,9 @@ def test(go_file, fasta, eval_file, train_file, out_file, ids_file, keep_overlap
 
     df = build_df(ids, kept_h, kept_s, truth, go, is_target=True)
     df = df.sort_values('proteins').reset_index(drop=True)
+    if not keep_overlap:
+        assert not (set(df['proteins']) & train_ids), 'Train/test protein ID overlap!'
+        assert not (set(df['sequences']) & train_seqs), 'Train/test exact sequence overlap!'
     df.to_pickle(out_file)
     with open(ids_file, 'w') as f:
         f.write('\n'.join(df['proteins']) + '\n')

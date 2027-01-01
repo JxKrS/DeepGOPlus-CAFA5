@@ -1,6 +1,11 @@
 Length of test set: 1673
-alpha (bp) = 1.0  from metadata/alphas_diamond_only.json
-threshold: 0.25
-Smin: 27.713
-Fmax: 0.379
-AUPR: 0.245
+alpha (bp) = 1.00
+missing_ia_terms: 0
+threshold: 0.2500
+Smin: 26.916
+Fmax: 0.357
+wFmax: 0.334
+wFmax_threshold: 0.2500
+AUPR: 0.230
+wAUPR: 0.207
+AUPR_unanchored_001: 0.216

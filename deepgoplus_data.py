@@ -1,12 +1,11 @@
 #!/usr/bin/env python
-"""Select GO terms and write the training DataFrame.
+"""Select target GO vocabulary strictly from the 90% training split (MED-03 & MED-01 fix).
 
-Modified from the original DeepGOPlus script for CAFA 5:
-  * NO random train/test split: the test set is built separately from the
-    CAFA 5 ground truth (cafa5_to_pandas.py test). All training proteins go
-    to train_data.pkl; deepgoplus.py still makes its own 90/10 train/validation split.
-  * Terms are chosen from training proteins only and saved sorted, so the
-    output is reproducible (the original used set iteration order).
+Clean-room guarantees:
+  * Filters `data/terms.pkl` (terms with >= min_count positives, default 50) strictly on
+    `data/train_part.pkl` (90% training split ONLY — never `train_data.pkl` which includes validation).
+  * Uses strict 2-relation GO ontology (`is_a` + `part_of` ONLY) for namespace accounting.
+  * Never overwrites `data/train_data.pkl`.
 """
 
 import logging
@@ -26,31 +25,28 @@ logging.basicConfig(
     '--go-file', '-gf', default='data/go.obo',
     help='Gene Ontology file in OBO Format')
 @ck.option(
-    '--data-file', '-ndf', default='data/swissprot.pkl',
-    help='Training DataFrame, generated with cafa5_to_pandas.py train')
+    '--data-file', '-ndf', default='data/train_part.pkl',
+    help='90% Training DataFrame (data/train_part.pkl); validation proteins must NOT be included')
 @ck.option(
     '--out-terms-file', '-otf', default='data/terms.pkl',
-    help='Result file with a list of terms for prediction task')
+    help='Result file with sorted list of target GO terms')
 @ck.option(
-    '--train-data-file', '-trdf', default='data/train_data.pkl',
-    help='Result file with all training proteins')
-@ck.option(
-    '--min-count', '-mc', default=50,
-    help='Minimum number of annotated proteins')
-def main(go_file, data_file, out_terms_file, train_data_file, min_count):
-    go = Ontology(go_file, with_rels=True)
-    logging.info('GO loaded')
+    '--min-count', '-mc', default=50, type=int,
+    help='Minimum number of annotated 90%-train proteins per kept GO term')
+def main(go_file, data_file, out_terms_file, min_count):
+    go = Ontology(go_file, with_rels=True, include_regulates=False)
+    logging.info('GO loaded (strict 2-relation is_a + part_of)')
 
     df = pd.read_pickle(data_file)
-    logging.info('Training proteins: %d', len(df))
+    logging.info('90%% Training split proteins (%s): %d', data_file, len(df))
 
     cnt = Counter()
     for annots in df['prop_annotations']:
-        for term in annots:
+        for term in set(annots):
             cnt[term] += 1
 
     terms = sorted(t for t, c in cnt.items() if c >= min_count)
-    logging.info('Distinct propagated terms: %d; kept (>= %d proteins): %d',
+    logging.info('Distinct propagated terms in 90%% train: %d; kept (>= %d proteins): %d',
                  len(cnt), min_count, len(terms))
 
     per_ns = Counter()
@@ -62,10 +58,15 @@ def main(go_file, data_file, out_terms_file, train_data_file, min_count):
     for ns, n in sorted(per_ns.items()):
         logging.info('  %s: %d terms', ns, n)
 
+    if terms:
+        kept_counts = [cnt[t] for t in terms]
+        assert min(kept_counts) >= min_count, 'Found kept term below min_count!'
+        logging.info('Kept term count stats in 90%% train: min=%d, median=%.1f, max=%d, rare(<100)=%d',
+                     min(kept_counts), float(pd.Series(kept_counts).median()),
+                     max(kept_counts), sum(1 for c in kept_counts if c < 100))
+
     pd.DataFrame({'terms': terms}).to_pickle(out_terms_file)
-    df.to_pickle(train_data_file)
-    logging.info('Saved %d terms to %s and %d proteins to %s',
-                 len(terms), out_terms_file, len(df), train_data_file)
+    logging.info('Saved %d terms to %s', len(terms), out_terms_file)
 
 
 if __name__ == '__main__':

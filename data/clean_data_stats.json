@@ -1,0 +1,81 @@
+{
+  "schema_version": "clean_room_v2",
+  "ontology_closure": "strict_2_relation_is_a_and_part_of_only",
+  "split_method": "exact_amino_acid_sequence_grouped_90_10_seed0",
+  "vocab_filter_source": "data/train_part.pkl (90% train ONLY, min_count=50)",
+  "diamond_reference_db": "data/train_part.dmnd (90% train ONLY)",
+  "n_train_pool_total": 142246,
+  "n_train_part": 128021,
+  "n_valid_data": 14225,
+  "n_test_data": 1673,
+  "unique_sequences_train_pool": 138924,
+  "unique_sequences_train_part": 125072,
+  "unique_sequences_valid_data": 13852,
+  "unique_sequences_test_data": 1667,
+  "overlap_checks": {
+    "id_overlap_train_valid": 0,
+    "id_overlap_train_test": 0,
+    "id_overlap_valid_test": 0,
+    "seq_overlap_train_valid": 0,
+    "seq_overlap_train_test": 0,
+    "seq_overlap_valid_test": 0
+  },
+  "n_terms": 6019,
+  "n_terms_non_root": 6016,
+  "terms_by_namespace": {
+    "molecular_function": 792,
+    "biological_process": 4568,
+    "cellular_component": 659
+  },
+  "train_part_term_count_min": 50,
+  "train_part_term_count_median": 142.0,
+  "train_part_term_count_max": 83673,
+  "train_part_terms_lt50": 0,
+  "train_part_rare_lt100_all_vocab": 2186,
+  "n_eval_test_terms": 1074,
+  "n_eval_test_terms_by_ont": {
+    "mf": 161,
+    "bp": 752,
+    "cc": 161
+  },
+  "n_eval_rare_lt100_terms": 28,
+  "rare_threshold": 100,
+  "gamma": 0.85,
+  "anc2vec_status": "QUEUED_STAGE2_STEP0 (onto.py & anc2vec_embed.py patched to strict 2-relation is_a+part_of; v1 8-relation anc2vec_all.npz quarantined)",
+  "diamond_valid_summary": {
+    "alignment_rows": 224103,
+    "unique_queries_with_hits": 13055,
+    "unique_targets": 80060,
+    "targets_in_train_part_90": 80060,
+    "targets_in_valid_10": 0,
+    "targets_in_test": 0,
+    "self_hits": 0
+  },
+  "diamond_test_summary": {
+    "alignment_rows": 23746,
+    "unique_queries_with_hits": 1530,
+    "unique_targets": 16208,
+    "targets_in_train_part_90": 16208,
+    "targets_in_valid_10": 0,
+    "targets_in_test": 0,
+    "self_hits": 0
+  },
+  "sha256": {
+    "data/go.obo": "0c0062efbb1b199a6a54e62c0c48ff0038d39173aecc7edfab66a20090d5ec2d",
+    "data/cafa5_eval/IA_t0.tsv": "cbaa9327766151c7ff6d2fe8b0c2d5d0715a35d0ac1f419b2735fbab2b43c191",
+    "data/cafa5_eval/eval_terms_no_knowledge_2025_03.tsv": "0b21cd0d9aebdd6fcc51c73af1ddcfa32360be66d53501e7e3e0273d5b0ddc32",
+    "data/text_raw.npz": "472f5e9f6273c6f50d8b0515e1a09f637d2aef448fabd278a1a204d6fe3da14b",
+    "data/train_data.pkl": "6662d553b7ab1dfbe675cb1ef42c315c498b35e297f7e315fa0d8bd1c46af7b7",
+    "data/train_part.pkl": "61e5a800427ea87b43d2723dde5b4c4e5f2bd6e924211dd8068962a7b449cb0b",
+    "data/valid_data.pkl": "c866620a6a4d5186b8732171eb0fd139cf1a174b92aa0e655b381c83f744e0f8",
+    "data/test_data.pkl": "43cd5632be6d91a41ccd17deea191f86d61aba6a07f956e202737a32b061d3ee",
+    "data/terms.pkl": "a59b5508d608a38cea11b1c9854c7d5e3e44687331dc7ecfaade89bab437bea7",
+    "data/label_emb_text.npz": "13b11907533792282532f4d8c709dcaef6ea925cf8653c37d28d371218bac5b7",
+    "data/label_emb_cooc.npz": "22bce5b1a96fd0458ffe836170b76f8e073807fe39529d200bdca185a2ccbd19",
+    "data/label_emb_random.npz": "83d893f6ac8632e6dbb3ac83b6f0b8643e772d7b14302d79b2ae5f39a4b4d620",
+    "data/train_part.fa": "dd821b0e68477cef6bff8b2c3af5bdefa8beb2ba6d6fb6ba1b4f0b40489e7c4c",
+    "data/train_part.dmnd": "17395e8eed929228275fffb64bcb84469c9726b9cdb65b30b16b949aacebb677",
+    "data/valid_diamond.res": "78385d21d1412ee0d01ccb0ea2eb8009e6c98af45284adecc01555735eab785a",
+    "data/test_diamond.res": "25ab89807d86846551e5c197e9d376be60c945b5cea41e3a0bb8b4e91a1a997f"
+  }
+}

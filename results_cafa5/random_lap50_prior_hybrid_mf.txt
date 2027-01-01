@@ -1,6 +1,11 @@
 Length of test set: 1673
-alpha (mf) = 0.58  from metadata/alphas_validation_random_lap50_prior.json
-threshold: 0.11
-Smin: 7.711
-Fmax: 0.602
-AUPR: 0.526
+alpha (mf) = 0.58
+missing_ia_terms: 0
+threshold: 0.1300
+Smin: 7.785
+Fmax: 0.601
+wFmax: 0.603
+wFmax_threshold: 0.1300
+AUPR: 0.541
+wAUPR: 0.531
+AUPR_unanchored_001: 0.524

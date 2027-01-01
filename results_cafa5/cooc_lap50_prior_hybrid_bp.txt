@@ -1,6 +1,11 @@
 Length of test set: 1673
-alpha (bp) = 0.69  from metadata/alphas_validation_cooc_lap50_prior.json
-threshold: 0.12
-Smin: 27.595
-Fmax: 0.402
-AUPR: 0.311
+alpha (bp) = 0.74
+missing_ia_terms: 0
+threshold: 0.1400
+Smin: 26.775
+Fmax: 0.370
+wFmax: 0.349
+wFmax_threshold: 0.1400
+AUPR: 0.286
+wAUPR: 0.255
+AUPR_unanchored_001: 0.269

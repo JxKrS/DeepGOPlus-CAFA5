@@ -1,230 +1,110 @@
 #!/usr/bin/env python
+"""Tune DIAMOND + CNN hybrid blending weights alpha_o strictly on validation proteins (CRIT-02 fix).
 
+Clean-room guarantees:
+  * Searches strictly against 90%-train `data/train_part.pkl` + `data/valid_diamond.res`.
+  * Enforces 0 self-hits and 0 non-train_part targets via `load_diamond_scores_strict()`.
+  * Uses strict 2-relation GO closure (`is_a` + `part_of` ONLY) and 90%-train IC weights.
+"""
+
+import json
+import logging
+import os
+import time
+
+import click as ck
+from joblib import Parallel, delayed
 import numpy as np
 import pandas as pd
-import click as ck
-from sklearn.metrics import classification_report
-from sklearn.metrics.pairwise import cosine_similarity
-import sys
-from collections import deque
-import time
-import logging
-from sklearn.metrics import roc_curve, auc, matthews_corrcoef
-from scipy.spatial import distance
-from scipy import sparse
-import math
-from utils import FUNC_DICT, Ontology, NAMESPACES
-from evaluate_deepgoplus import compute_mcc, compute_roc, evaluate_annotations
-from matplotlib import pyplot as plt
-from joblib import Parallel, delayed
-import multiprocessing
-import json
+
+from evaluate_deepgoplus import (
+    GRID_001_THRESHOLDS,
+    load_diamond_scores_strict,
+    compute_blast_preds,
+    blend_and_propagate_scores,
+    evaluate_ontology_predictions,
+)
+from utils import Ontology, load_ia_weights
 
 logging.basicConfig(format='%(levelname)s:%(message)s', level=logging.INFO)
 
 
-@ck.command()
-@ck.option(
-    '--train-data-file', '-trdf', default='data/train_data.pkl',
-    help='Data file with training features')
-@ck.option(
-    '--test-data-file', '-tsdf', default='data/predictions.pkl',
-    help='Test data file')
-@ck.option(
-    '--terms-file', '-tf', default='data/terms.pkl',
-    help='Data file with sequences and complete set of annotations')
-@ck.option(
-    '--diamond-scores-file', '-dsf', default='data/test_diamond.res',
-    help='Diamond output')
-@ck.option(
-    '--ont', '-o', default='mf',
-    help='GO subontology (bp, mf, cc)')
-@ck.option(
-    '--metadata-file', '-mf', default='metadata/last_release.json',
-    help='JSON with the starting alphas (read only, never modified)')
-@ck.option(
-    '--out-metadata-file', '-omf', default='metadata/alphas_validation.json',
-    help='JSON where the tuned alpha is written')
-@ck.option(
-    '--max-proteins', '-mp', default=0,
-    help='Tune on a random subset (seed 0) of this many proteins; 0 = all')
-def main(train_data_file, test_data_file, terms_file,
-         diamond_scores_file, ont, metadata_file, out_metadata_file, max_proteins):
+def eval_single_alpha(alpha, ont, valid_df, blast_preds, go_rels, ia_dict, terms):
+    t0 = time.time()
+    prop_preds, go_set = blend_and_propagate_scores(valid_df, blast_preds, terms, go_rels, ont, alpha)
+    labels = [set(x) & go_set for x in valid_df['prop_annotations'].values]
+    res = evaluate_ontology_predictions(go_rels, ia_dict, labels, prop_preds, thresholds=GRID_001_THRESHOLDS)
+    smin_scaled = res['Smin'] / (15.0 if ont == 'mf' else (40.0 if ont == 'bp' else 10.0))
+    score = float(smin_scaled - res['Fmax'] - res['AUPR'])
+    logging.info('DONE alpha=%.2f fmax=%.3f wfmax=%.3f smin_scaled=%.3f aupr=%.3f (%.1fs)',
+                 alpha, res['Fmax'], res['wFmax'], smin_scaled, res['AUPR'], time.time() - t0)
+    return alpha, score
 
-    go_rels = Ontology('data/go.obo', with_rels=True)
-    terms_df = pd.read_pickle(terms_file)
-    terms = terms_df['terms'].values.flatten()
-    terms_dict = {v: i for i, v in enumerate(terms)}
+
+@ck.command()
+@ck.option('--go-file', '-gf', default='data/go.obo')
+@ck.option('--ia-file', default='data/cafa5_eval/IA_t0.tsv')
+@ck.option('--train-data-file', '-trdf', default='data/train_part.pkl',
+           help='Strictly 90% training split DataFrame')
+@ck.option('--test-data-file', '-tsdf', default='data/valid_predictions.pkl',
+           help='Validation predictions DataFrame (NEVER test_data.pkl!)')
+@ck.option('--terms-file', '-tf', default='data/terms.pkl')
+@ck.option('--diamond-scores-file', '-dsf', default='data/valid_diamond.res',
+           help='Validation DIAMOND output searched strictly against data/train_part.dmnd')
+@ck.option('--ont', '-o', default='mf', type=ck.Choice(['mf', 'bp', 'cc']))
+@ck.option('--metadata-file', '-mf', default='metadata/alphas_start.json')
+@ck.option('--out-metadata-file', '-omf', default='metadata/alphas_validation.json')
+@ck.option('--max-proteins', '-mp', default=2000, type=int,
+           help='Tune on a deterministic validation subset (seed=0); 0 = all validation proteins')
+@ck.option('--alpha-min', default=45, type=int)
+@ck.option('--alpha-max', default=75, type=int)
+@ck.option('--num-cores', default=2, type=int)
+def main(go_file, ia_file, train_data_file, test_data_file, terms_file,
+         diamond_scores_file, ont, metadata_file, out_metadata_file,
+         max_proteins, alpha_min, alpha_max, num_cores):
+    base_eval = os.path.basename(os.path.abspath(test_data_file)).lower()
+    if base_eval == 'test_data.pkl' or base_eval.startswith('predictions'):
+        logging.warning('Note: --test-data-file is %s; ensure this is a VALIDATION prediction file!',
+                        test_data_file)
+
+    go_rels = Ontology(go_file, with_rels=True, include_regulates=False)
+    ia_dict = load_ia_weights(ia_file, go=go_rels) if (ia_file and os.path.isfile(ia_file)) else None
+    terms = [str(t) for t in pd.read_pickle(terms_file)['terms'].values.flatten()]
 
     train_df = pd.read_pickle(train_data_file)
-    test_df = pd.read_pickle(test_data_file)
-    print("Length of test set: " + str(len(test_df)))
-    if max_proteins and len(test_df) > max_proteins:
-        test_df = test_df.sample(n=max_proteins, random_state=0).reset_index(drop=True)
-    print("Proteins used for tuning: " + str(len(test_df)))
-    
-    annotations = train_df['prop_annotations'].values
-    annotations = list(map(lambda x: set(x), annotations))
-    # IC from the training annotations only: no validation/test protein may influence it
-    go_rels.calculate_ic(annotations)
+    valid_df = pd.read_pickle(test_data_file)
+    if max_proteins and len(valid_df) > max_proteins:
+        valid_df = valid_df.sample(n=max_proteins, random_state=0).reset_index(drop=True)
+    logging.info('Validation proteins used for alpha_%s tuning: %d', ont, len(valid_df))
 
-    # Print IC values of terms
-    ics = {}
-    for term in terms:
-        ics[term] = go_rels.get_ic(term)
+    go_rels.calculate_ic([set(x) for x in train_df['prop_annotations'].values])
+    diamond_scores = load_diamond_scores_strict(
+        diamond_scores_file,
+        set(train_df['proteins'].values),
+        query_ids=set(valid_df['proteins'].values),
+    )
+    blast_preds = compute_blast_preds(valid_df, train_df, diamond_scores)
 
-    prot_index = {}
-    for i, row in enumerate(train_df.itertuples()):
-        prot_index[row.proteins] = i
-
-    
-    # BLAST Similarity (Diamond)
-    diamond_scores = {}
-    with open(diamond_scores_file) as f:
-        for line in f:
-            it = line.strip().split()
-            if it[0] not in diamond_scores:
-                diamond_scores[it[0]] = {}
-            diamond_scores[it[0]][it[1]] = float(it[2])
-
-    blast_preds = []
-    #print('Diamond preds')
-    for i, row in enumerate(test_df.itertuples()):
-        annots = {}
-        prot_id = row.proteins
-        # BlastKNN
-        if prot_id in diamond_scores:
-            sim_prots = diamond_scores[prot_id]
-            allgos = set()
-            total_score = 0.0
-            for p_id, score in sim_prots.items():
-                allgos |= annotations[prot_index[p_id]]
-                total_score += score
-            allgos = list(sorted(allgos))
-            sim = np.zeros(len(allgos), dtype=np.float32)
-            for j, go_id in enumerate(allgos):
-                s = 0.0
-                for p_id, score in sim_prots.items():
-                    if go_id in annotations[prot_index[p_id]]:
-                        s += score
-                sim[j] = s / total_score
-            ind = np.argsort(-sim)
-            for go_id, score in zip(allgos, sim):
-                annots[go_id] = score
-        blast_preds.append(annots)
-        
-    import os
     src = out_metadata_file if os.path.exists(out_metadata_file) else metadata_file
-    with open(src, 'r') as f:
-        last_release_data = json.load(f)
+    if os.path.exists(src):
+        with open(src, 'r') as f:
+            alpha_data = json.load(f)
+    else:
+        alpha_data = {'alphas': {'mf': 0.5, 'bp': 0.5, 'cc': 0.5}}
 
-    alpha = find_alpha(ont, test_df, blast_preds, go_rels, terms)
-    last_release_data['alphas'][ont] = alpha
-    logging.info(f'CHOSEN alpha for {ont}: {alpha}')
+    grid = [i / 100.0 for i in range(alpha_min, alpha_max)]
+    results = Parallel(n_jobs=num_cores)(
+        delayed(eval_single_alpha)(a, ont, valid_df, blast_preds, go_rels, ia_dict, terms)
+        for a in grid
+    )
+    chosen_alpha = min(results, key=lambda x: x[1])[0]
+    alpha_data['alphas'][ont] = chosen_alpha
+    logging.info('CHOSEN alpha for %s: %.2f', ont, chosen_alpha)
 
-    os.makedirs(os.path.dirname(out_metadata_file) or '.', exist_ok=True)
+    os.makedirs(os.path.dirname(os.path.abspath(out_metadata_file)), exist_ok=True)
     with open(out_metadata_file, 'w') as f:
-        json.dump(last_release_data, f)
+        json.dump(alpha_data, f)
 
-################ ALGORITHM TO FIND BEST ALPHAS PARAMETER ##################################
-
-def eval_alphas(alpha, ont, test_df, blast_preds, go_rels, terms):
-    t0 = time.time()
-    deep_preds = []
-    go_set = go_rels.get_namespace_terms(NAMESPACES[ont])
-    go_set.remove(FUNC_DICT[ont])
-    
-    labels = test_df['prop_annotations'].values
-    labels = list(map(lambda x: set(filter(lambda y: y in go_set, x)), labels))
-
-    alphas = {NAMESPACES['mf']: 0, NAMESPACES['bp']: 0, NAMESPACES['cc']: 0}
-    alphas[NAMESPACES[ont]] = alpha    
-
-    for i, row in enumerate(test_df.itertuples()):
-        annots_dict = blast_preds[i].copy()
-        for go_id in annots_dict:
-            annots_dict[go_id] *= alphas[go_rels.get_namespace(go_id)]
-        for j, score in enumerate(row.preds):
-            go_id = terms[j]
-            score *= 1 - alphas[go_rels.get_namespace(go_id)]
-            if go_id in annots_dict:
-                annots_dict[go_id] += score
-            else:
-                annots_dict[go_id] = score
-        deep_preds.append(annots_dict)
-
-    fmax = 0.0
-    tmax = 0.0
-    precisions = []
-    recalls = []
-    smin = 1000000.0
-    rus = []
-    mis = []
-    for t in range(1, 101): # the range in this loop has influence in the AUPR output
-        threshold = t / 100.0
-        if t % 10 == 1:
-            logging.info(f'alpha={alpha} threshold {t}/100, {time.time() - t0:.0f}s elapsed')
-        preds = []
-        for i, row in enumerate(test_df.itertuples()):
-            annots = set()
-            for go_id, score in deep_preds[i].items():
-                if score >= threshold:
-                    annots.add(go_id)
-
-            new_annots = set()
-            for go_id in annots:
-                new_annots |= go_rels.get_anchestors(go_id)
-            preds.append(new_annots)
-            
-        # Filter classes
-        preds = list(map(lambda x: set(filter(lambda y: y in go_set, x)), preds))
-    
-        fscore, prec, rec, s, ru, mi, fps, fns = evaluate_annotations(go_rels, labels, preds)
-        avg_fp = sum(map(lambda x: len(x), fps)) / len(fps)
-        avg_ic = sum(map(lambda x: sum(map(lambda go_id: go_rels.get_ic(go_id), x)), fps)) / len(fps)
-        #print(f'{avg_fp} {avg_ic}')
-        precisions.append(prec)
-        recalls.append(rec)
-        # print(f'Fscore: {fscore}, Precision: {prec}, Recall: {rec} S: {s}, RU: {ru}, MI: {mi} threshold: {threshold}')
-        if fmax < fscore:
-            fmax = fscore
-            tmax = threshold
-        if smin > s:
-            smin = s
-
-    precisions = np.array(precisions)
-    recalls = np.array(recalls)
-    sorted_index = np.argsort(recalls)
-    recalls = recalls[sorted_index]
-    precisions = precisions[sorted_index]
-    _trapz = getattr(np, 'trapezoid', None) or np.trapz
-    aupr = _trapz(precisions, recalls)
-
-    if ont == 'mf':
-        smin /= 15
-    elif ont == 'bp':
-        smin /= 40
-    elif ont == 'cc':
-        smin /= 10
-
-    logging.info(f'DONE alpha={alpha} fmax={fmax:.3f} smin={smin:.3f} took {time.time() - t0:.0f}s')
-    return alpha, np.sum([smin, -fmax, -aupr])
-
-def find_alpha(ont, test_df, blast_preds, go_rels, terms):
-
-    extra = [ont, test_df, blast_preds, go_rels, terms]
-    inputs = range(45, 75, 1)
-
-    num_cores = 2
-
-    results = Parallel(n_jobs=num_cores)(delayed(eval_alphas)(i/100, *extra) for i in inputs)
-
-    chosen =  min(results, key=lambda x: x[1])
-    
-    return chosen[0]
-#####################################################################################
 
 if __name__ == '__main__':
-
-    alphas = {'mf': 0, 'bp': 0, 'cc': 0}
     main()

@@ -1,6 +1,11 @@
 Length of test set: 1673
-alpha (bp) = 0.0  from metadata/alphas_cnn_only.json
-threshold: 0.17
-Smin: 29.834
-Fmax: 0.285
-AUPR: 0.204
+alpha (bp) = 0.00
+missing_ia_terms: 0
+threshold: 0.1400
+Smin: 28.662
+Fmax: 0.262
+wFmax: 0.227
+wFmax_threshold: 0.1200
+AUPR: 0.182
+wAUPR: 0.147
+AUPR_unanchored_001: 0.178

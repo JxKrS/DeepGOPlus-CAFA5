@@ -8,6 +8,8 @@ import math
 BIOLOGICAL_PROCESS = 'GO:0008150'
 MOLECULAR_FUNCTION = 'GO:0003674'
 CELLULAR_COMPONENT = 'GO:0005575'
+ROOT_TERMS = frozenset([BIOLOGICAL_PROCESS, MOLECULAR_FUNCTION, CELLULAR_COMPONENT])
+
 FUNC_DICT = {
     'cc': CELLULAR_COMPONENT,
     'mf': MOLECULAR_FUNCTION,
@@ -19,6 +21,9 @@ NAMESPACES = {
     'bp': 'biological_process'
 }
 
+STRICT_RELATIONS = frozenset(['part_of'])
+REGULATORY_RELATIONS = frozenset(['regulates', 'negatively_regulates', 'positively_regulates'])
+
 EXP_CODES = set([
     'EXP', 'IDA', 'IPI', 'IMP', 'IGI', 'IEP', 'TAS', 'IC',
     'HTP', 'HDA', 'HMP', 'HGI', 'HEP'])
@@ -28,17 +33,31 @@ CAFA_TARGETS = set([
     '287', '3702', '4577', '6239', '7227', '7955', '9606', '9823', '10090',
     '10116', '44689', '83333', '99287', '226900', '243273', '284812', '559292'])
 
+
 def is_cafa_target(org):
     return org in CAFA_TARGETS
+
 
 def is_exp_code(code):
     return code in EXP_CODES
 
 
 class Ontology(object):
+    """Gene Ontology DAG loader and True-Path propagation helper.
 
-    def __init__(self, filename='data/go.obo', with_rels=False):
-        self.ont = self.load(filename, with_rels)
+    Clean-room default (MED-01 fix):
+      * with_rels=True, include_regulates=False -> traverses strictly `is_a` and `part_of` ONLY
+        (matching GO Consortium True-Path rules and official CAFA5 CAFA-evaluator).
+      * include_regulates=True -> explicit diagnostic opt-in traversing regulatory edges
+        (`regulates`, `negatively_regulates`, `positively_regulates`).
+      * with_rels=False -> traverses `is_a` edges only.
+    """
+
+    def __init__(self, filename='data/go.obo', with_rels=True, include_regulates=False):
+        self.filename = filename
+        self.with_rels = bool(with_rels)
+        self.include_regulates = bool(include_regulates)
+        self.ont = self.load(filename, self.with_rels, self.include_regulates)
         self.ic = None
 
     def has_term(self, term_id):
@@ -52,17 +71,20 @@ class Ontology(object):
     def calculate_ic(self, annots):
         cnt = Counter()
         for x in annots:
-            cnt.update(x)
+            cnt.update(set(x))
         self.ic = {}
         for go_id, n in cnt.items():
+            if n <= 0:
+                self.ic[go_id] = 0.0
+                continue
             parents = self.get_parents(go_id)
             if len(parents) == 0:
                 min_n = n
             else:
-                min_n = min([cnt[x] for x in parents])
+                parent_counts = [cnt[x] for x in parents if cnt[x] > 0]
+                min_n = min(parent_counts) if parent_counts else n
+            self.ic[go_id] = max(0.0, math.log(min_n / n, 2)) if min_n >= n else 0.0
 
-            self.ic[go_id] = math.log(min_n / n, 2)
-    
     def get_ic(self, go_id):
         if self.ic is None:
             raise Exception('Not yet calculated')
@@ -70,7 +92,7 @@ class Ontology(object):
             return 0.0
         return self.ic[go_id]
 
-    def load(self, filename, with_rels):
+    def load(self, filename, with_rels, include_regulates=False):
         ont = dict()
         obj = None
         with open(filename, 'r') as f:
@@ -104,10 +126,17 @@ class Ontology(object):
                         obj['namespace'] = l[1]
                     elif l[0] == 'is_a':
                         obj['is_a'].append(l[1].split(' ! ')[0])
-                    elif with_rels and l[0] == 'relationship':
+                    elif l[0] == 'relationship':
                         it = l[1].split()
-                        # add all types of relationships
-                        obj['is_a'].append(it[1])
+                        rel_type, target_id = it[0], it[1]
+                        if rel_type == 'part_of':
+                            obj['part_of'].append(target_id)
+                            if with_rels:
+                                obj['is_a'].append(target_id)
+                        elif rel_type in REGULATORY_RELATIONS:
+                            obj['regulates'].append(target_id)
+                            if with_rels and include_regulates:
+                                obj['is_a'].append(target_id)
                     elif l[0] == 'name':
                         obj['name'] = l[1]
                     elif l[0] == 'is_obsolete' and l[1] == 'true':
@@ -115,10 +144,11 @@ class Ontology(object):
             if obj is not None:
                 ont[obj['id']] = obj
         for term_id in list(ont.keys()):
-            for t_id in ont[term_id]['alt_ids']:
-                ont[t_id] = ont[term_id]
             if ont[term_id]['is_obsolete']:
                 del ont[term_id]
+                continue
+            for t_id in ont[term_id]['alt_ids']:
+                ont[t_id] = ont[term_id]
         for term_id, val in ont.items():
             if 'children' not in val:
                 val['children'] = set()
@@ -129,14 +159,13 @@ class Ontology(object):
                     ont[p_id]['children'].add(term_id)
         return ont
 
-
     def get_anchestors(self, term_id):
         if term_id not in self.ont:
             return set()
         term_set = set()
         q = deque()
         q.append(term_id)
-        while(len(q) > 0):
+        while len(q) > 0:
             t_id = q.popleft()
             if t_id not in term_set:
                 term_set.add(t_id)
@@ -145,6 +174,8 @@ class Ontology(object):
                         q.append(parent_id)
         return term_set
 
+    def get_ancestors(self, term_id):
+        return self.get_anchestors(term_id)
 
     def get_parents(self, term_id):
         if term_id not in self.ont:
@@ -155,7 +186,6 @@ class Ontology(object):
                 term_set.add(parent_id)
         return term_set
 
-
     def get_namespace_terms(self, namespace):
         terms = set()
         for go_id, obj in self.ont.items():
@@ -165,7 +195,7 @@ class Ontology(object):
 
     def get_namespace(self, term_id):
         return self.ont[term_id]['namespace']
-    
+
     def get_term_set(self, term_id):
         if term_id not in self.ont:
             return set()
@@ -179,6 +209,32 @@ class Ontology(object):
                 for ch_id in self.ont[t_id]['children']:
                     q.append(ch_id)
         return term_set
+
+
+def load_ia_weights(ia_file, go=None):
+    """Load official CAFA5 Information Accretion (IA) weights keyed by GO:xxxxxxx ID.
+
+    Returns (ia_dict, stats_dict) and resolves alternative GO IDs through `go.ont` when `go` is given.
+    """
+    ia = {}
+    with open(ia_file, 'r', encoding='utf-8') as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            parts = line.split('\t')
+            if len(parts) < 2:
+                parts = line.split()
+            if len(parts) < 2 or not parts[0].startswith('GO:'):
+                continue
+            ia[parts[0]] = float(parts[1])
+    if go is not None:
+        for t_id, obj in go.ont.items():
+            primary = obj.get('id', t_id)
+            if t_id not in ia and primary in ia:
+                ia[t_id] = ia[primary]
+    return ia
+
 
 def read_fasta(filename):
     seqs = list()
@@ -251,4 +307,3 @@ class DataGenerator(object):
         else:
             self.reset()
             return self.next()
-

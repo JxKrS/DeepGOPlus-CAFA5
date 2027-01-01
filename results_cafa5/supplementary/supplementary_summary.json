@@ -1,0 +1,9 @@
+{
+  "n_boot": 2000,
+  "seed": 0,
+  "train_reference": "data/train_part.pkl",
+  "diamond_reference": "data/test_diamond.res",
+  "protein_centric_rows": 69,
+  "frequency_bin_rows": 55,
+  "bootstrap_rows": 50
+}

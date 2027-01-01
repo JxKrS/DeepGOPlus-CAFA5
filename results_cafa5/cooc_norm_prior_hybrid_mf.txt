@@ -1,6 +1,11 @@
 Length of test set: 1673
-alpha (mf) = 0.68  from metadata/alphas_validation_cooc_norm_prior.json
-threshold: 0.14
-Smin: 7.696
-Fmax: 0.615
-AUPR: 0.545
+alpha (mf) = 0.66
+missing_ia_terms: 0
+threshold: 0.1400
+Smin: 7.849
+Fmax: 0.604
+wFmax: 0.604
+wFmax_threshold: 0.1400
+AUPR: 0.557
+wAUPR: 0.539
+AUPR_unanchored_001: 0.539

@@ -1,0 +1,187 @@
+{
+  "manifest_version": "2.0.0-cleanroom",
+  "generated_at_utc": "2026-12-23T16:45:00Z",
+  "git_branch": "fix/clean-room-remediation",
+  "rollback_tag": "pre-remediation-v1",
+  "readiness_verdict": "READY_FOR_STAGE_2",
+  "target_environment": {
+    "platform": "Google Colab Pro GPU",
+    "required_gpu": "L4",
+    "colab_cli_binary": "/home/luumi/.local/bin/colab",
+    "colab_auth_mode": "--auth=adc",
+    "local_conda_env": "deepgoplus-cafa5",
+    "python_flags": "-B",
+    "env_vars": {
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "TF_CPP_MIN_LOG_LEVEL": "1"
+    }
+  },
+  "controlled_training_regime": {
+    "fp16": true,
+    "batch_size": 64,
+    "learning_rate": 0.0003,
+    "max_epochs": 12,
+    "early_stopping_patience": 4,
+    "seed": 1,
+    "train_shuffle": true,
+    "mask_roots": true,
+    "lap_topk": 16,
+    "ontology_closure": "strict_2_relation_is_a_and_part_of_only",
+    "diamond_reference": "data/train_part.dmnd (128,021 90%-train sequences ONLY)"
+  },
+  "cleanroom_input_artifacts": {
+    "stats_file": "data/clean_data_stats.json",
+    "n_train_part": 128021,
+    "n_valid_data": 14225,
+    "n_test_data": 1673,
+    "n_terms": 6019,
+    "n_eval_test_terms_non_root": 1074,
+    "n_eval_rare_lt100_terms": 28,
+    "sha256": {
+      "data/go.obo": "0c0062efbb1b199a6a54e62c0c48ff0038d39173aecc7edfab66a20090d5ec2d",
+      "data/cafa5_eval/IA_t0.tsv": "cbaa9327766151c7ff6d2fe8b0c2d5d0715a35d0ac1f419b2735fbab2b43c191",
+      "data/train_part.pkl": "61e5a800427ea87b43d2723dde5b4c4e5f2bd6e924211dd8068962a7b449cb0b",
+      "data/valid_data.pkl": "c866620a6a4d5186b8732171eb0fd139cf1a174b92aa0e655b381c83f744e0f8",
+      "data/test_data.pkl": "43cd5632be6d91a41ccd17deea191f86d61aba6a07f956e202737a32b061d3ee",
+      "data/terms.pkl": "a59b5508d608a38cea11b1c9854c7d5e3e44687331dc7ecfaade89bab437bea7",
+      "data/label_emb_text.npz": "13b11907533792282532f4d8c709dcaef6ea925cf8653c37d28d371218bac5b7",
+      "data/label_emb_cooc.npz": "22bce5b1a96fd0458ffe836170b76f8e073807fe39529d200bdca185a2ccbd19",
+      "data/label_emb_random.npz": "83d893f6ac8632e6dbb3ac83b6f0b8643e772d7b14302d79b2ae5f39a4b4d620",
+      "data/train_part.dmnd": "17395e8eed929228275fffb64bcb84469c9726b9cdb65b30b16b949aacebb677",
+      "data/valid_diamond.res": "78385d21d1412ee0d01ccb0ea2eb8009e6c98af45284adecc01555735eab785a",
+      "data/test_diamond.res": "25ab89807d86846551e5c197e9d376be60c945b5cea41e3a0bb8b4e91a1a997f"
+    }
+  },
+  "execution_plan": [
+    {
+      "step_id": "step_0_clean_2rel_anc2vec",
+      "required": true,
+      "reason": "v1 anc2vec_all.npz traversed regulatory edges in onto.py/anc2vec_embed.py and was quarantined in Stage 1; onto.py and anc2vec_embed.py are now patched to strict 2-relation (is_a + part_of) closure.",
+      "commands": [
+        "python -B anc2vec_embed.py train --go-file data/go.obo --anc2vec-dir anc2vec_repo --dim 200 --batch-size 64 --epochs 100 --seed 1234 --out-file data/anc2vec_all.npz",
+        "python -B anc2vec_embed.py align --emb-file data/anc2vec_all.npz --terms-file data/terms.pkl --go-file data/go.obo --anc2vec-dir anc2vec_repo --kind anc2vec --out-file data/label_emb_anc2vec.npz",
+        "python -B anc2vec_embed.py align --emb-file data/anc2vec_all.npz --terms-file data/terms.pkl --go-file data/go.obo --anc2vec-dir anc2vec_repo --kind random --seed 0 --out-file data/label_emb_random.npz",
+        "python -B anc2vec_embed.py shuffle --in-file data/label_emb_anc2vec.npz --seed 0 --out-file data/label_emb_anc2vec_shuffled_seed0.npz"
+      ],
+      "expected_outputs": [
+        "data/anc2vec_all.npz",
+        "data/label_emb_anc2vec.npz",
+        "data/label_emb_random.npz",
+        "data/label_emb_anc2vec_shuffled_seed0.npz"
+      ]
+    },
+    {
+      "step_id": "step_1_blind_validation_hyperparameter_selection",
+      "required": true,
+      "heldout_test_access": "FORBIDDEN (enforced by AST/regex isolation and runtime path blocker)",
+      "description": "Select SemanticLaplacianOutput (gamma*, lambda_lap*) strictly on valid_data.pkl via Stage 1 frozen-feature sweep and confirm stability via Stage 2 10% end-to-end validation pilot.",
+      "commands": [
+        "python -B sweep_semlap_stage1.py --fp16 --go-file data/go.obo --train-part-file data/train_part.pkl --valid-data-file data/valid_data.pkl --terms-file data/terms.pkl --emb-dir data --heads anc2vec text cooc random --gammas 0.0 0.5 0.85 1.0 --lambdas 10.0 20.0 40.0 50.0 60.0 80.0 --topk 16 --max-train 10000 --max-valid 3000 --backbone-epochs 5 --probe-epochs 8 --batch-size 64 --lr 3e-4 --seed 1 --cache-file data/stage1_frozen_cache_10k.npz --out-csv results_cafa5/stage1_blind_val_sweep.csv --out-json results_cafa5/stage1_blind_val_sweep.json",
+        "python -B pilot_semlap_stage2.py --fp16 --go-file data/go.obo --train-part-file data/train_part.pkl --valid-data-file data/valid_data.pkl --terms-file data/terms.pkl --emb-dir data --heads dense_prior random anc2vec text cooc --gamma ${SELECTED_GAMMA} --lap-lambda ${SELECTED_LAP_LAMBDA} --topk 16 --train-fraction 0.10 --epochs 5 --patience 3 --batch-size 64 --lr 3e-4 --seed 1 --out-csv results_cafa5/stage2_blind_val_pilot.csv --out-json results_cafa5/stage2_blind_val_pilot.json"
+      ],
+      "selection_output_json": "results_cafa5/stage1_blind_val_sweep.json",
+      "selected_fields": [
+        "selected_hyperparameters.selected_gamma",
+        "selected_hyperparameters.selected_lap_lambda"
+      ]
+    },
+    {
+      "step_id": "step_2_uniform_l4_cleanroom_training",
+      "required": true,
+      "description": "Train all 11 clean-room model variants on NVIDIA L4 under one identical controlled regime (FP16, bs=64, lr=3e-4, patience=4, seed=1, shuffle=True, mask_roots=True) with resumable checkpoint skipping.",
+      "common_flags": "--fp16 --mask-roots --batch-size 64 --lr 3e-4 --epochs 12 --patience 4 --seed 1 --train-part-file data/train_part.pkl --valid-data-file data/valid_data.pkl --test-data-file data/test_data.pkl --terms-file data/terms.pkl",
+      "models": [
+        {
+          "order": 1,
+          "display_name": "Dense (Baseline)",
+          "tag": "dense",
+          "command": "python -B deepgoplus.py --fp16 --batch-size 64 --lr 3e-4 --epochs 12 --patience 4 --seed 1 --head dense --bias-init zeros --tag dense --train-part-file data/train_part.pkl --valid-data-file data/valid_data.pkl --test-data-file data/test_data.pkl --terms-file data/terms.pkl --model-file data/model_dense.h5 --out-file data/predictions_dense.pkl --valid-out-file data/valid_predictions_dense.pkl --logger-file data/training_dense.csv",
+          "resume_check_files": ["data/model_dense.h5", "data/predictions_dense.pkl", "data/valid_predictions_dense.pkl", "data/training_dense.csv"]
+        },
+        {
+          "order": 2,
+          "display_name": "Dense+Prior",
+          "tag": "dense_prior",
+          "command": "python -B deepgoplus.py --fp16 --batch-size 64 --lr 3e-4 --epochs 12 --patience 4 --seed 1 --head dense --bias-init prior --tag dense_prior --train-part-file data/train_part.pkl --valid-data-file data/valid_data.pkl --test-data-file data/test_data.pkl --terms-file data/terms.pkl --model-file data/model_dense_prior.h5 --out-file data/predictions_dense_prior.pkl --valid-out-file data/valid_predictions_dense_prior.pkl --logger-file data/training_dense_prior.csv",
+          "resume_check_files": ["data/model_dense_prior.h5", "data/predictions_dense_prior.pkl", "data/valid_predictions_dense_prior.pkl", "data/training_dense_prior.csv"]
+        },
+        {
+          "order": 3,
+          "display_name": "Random Subspace",
+          "tag": "random_norm_prior",
+          "command": "python -B deepgoplus.py --fp16 --batch-size 64 --lr 3e-4 --epochs 12 --patience 4 --seed 1 --head random --head-mode subspace --normalize-embeddings --bias-init prior --tag random_norm_prior --train-part-file data/train_part.pkl --valid-data-file data/valid_data.pkl --test-data-file data/test_data.pkl --terms-file data/terms.pkl --model-file data/model_random_norm_prior.h5 --out-file data/predictions_random_norm_prior.pkl --valid-out-file data/valid_predictions_random_norm_prior.pkl --logger-file data/training_random_norm_prior.csv",
+          "resume_check_files": ["data/model_random_norm_prior.h5", "data/predictions_random_norm_prior.pkl", "data/valid_predictions_random_norm_prior.pkl", "data/training_random_norm_prior.csv"]
+        },
+        {
+          "order": 4,
+          "display_name": "Anc2Vec Subspace",
+          "tag": "anc2vec_norm_prior",
+          "command": "python -B deepgoplus.py --fp16 --batch-size 64 --lr 3e-4 --epochs 12 --patience 4 --seed 1 --head anc2vec --head-mode subspace --normalize-embeddings --bias-init prior --tag anc2vec_norm_prior --train-part-file data/train_part.pkl --valid-data-file data/valid_data.pkl --test-data-file data/test_data.pkl --terms-file data/terms.pkl --model-file data/model_anc2vec_norm_prior.h5 --out-file data/predictions_anc2vec_norm_prior.pkl --valid-out-file data/valid_predictions_anc2vec_norm_prior.pkl --logger-file data/training_anc2vec_norm_prior.csv",
+          "resume_check_files": ["data/model_anc2vec_norm_prior.h5", "data/predictions_anc2vec_norm_prior.pkl", "data/valid_predictions_anc2vec_norm_prior.pkl", "data/training_anc2vec_norm_prior.csv"]
+        },
+        {
+          "order": 5,
+          "display_name": "Text Subspace",
+          "tag": "text_norm_prior",
+          "command": "python -B deepgoplus.py --fp16 --batch-size 64 --lr 3e-4 --epochs 12 --patience 4 --seed 1 --head text --head-mode subspace --normalize-embeddings --bias-init prior --tag text_norm_prior --train-part-file data/train_part.pkl --valid-data-file data/valid_data.pkl --test-data-file data/test_data.pkl --terms-file data/terms.pkl --model-file data/model_text_norm_prior.h5 --out-file data/predictions_text_norm_prior.pkl --valid-out-file data/valid_predictions_text_norm_prior.pkl --logger-file data/training_text_norm_prior.csv",
+          "resume_check_files": ["data/model_text_norm_prior.h5", "data/predictions_text_norm_prior.pkl", "data/valid_predictions_text_norm_prior.pkl", "data/training_text_norm_prior.csv"]
+        },
+        {
+          "order": 6,
+          "display_name": "Cooc Subspace",
+          "tag": "cooc_norm_prior",
+          "command": "python -B deepgoplus.py --fp16 --batch-size 64 --lr 3e-4 --epochs 12 --patience 4 --seed 1 --head cooc --head-mode subspace --normalize-embeddings --bias-init prior --tag cooc_norm_prior --train-part-file data/train_part.pkl --valid-data-file data/valid_data.pkl --test-data-file data/test_data.pkl --terms-file data/terms.pkl --model-file data/model_cooc_norm_prior.h5 --out-file data/predictions_cooc_norm_prior.pkl --valid-out-file data/valid_predictions_cooc_norm_prior.pkl --logger-file data/training_cooc_norm_prior.csv",
+          "resume_check_files": ["data/model_cooc_norm_prior.h5", "data/predictions_cooc_norm_prior.pkl", "data/valid_predictions_cooc_norm_prior.pkl", "data/training_cooc_norm_prior.csv"]
+        },
+        {
+          "order": 7,
+          "display_name": "Random SemLap",
+          "tag": "random_lap_prior",
+          "command": "python -B deepgoplus.py --fp16 --mask-roots --batch-size 64 --lr 3e-4 --epochs 12 --patience 4 --seed 1 --head random --head-mode laplacian --gamma ${SELECTED_GAMMA} --lap-lambda ${SELECTED_LAP_LAMBDA} --lap-topk 16 --bias-init prior --tag random_lap50_prior --train-part-file data/train_part.pkl --valid-data-file data/valid_data.pkl --test-data-file data/test_data.pkl --terms-file data/terms.pkl --model-file data/model_random_lap50_prior.h5 --out-file data/predictions_random_lap50_prior.pkl --valid-out-file data/valid_predictions_random_lap50_prior.pkl --logger-file data/training_random_lap50_prior.csv",
+          "resume_check_files": ["data/model_random_lap50_prior.h5", "data/predictions_random_lap50_prior.pkl", "data/valid_predictions_random_lap50_prior.pkl", "data/training_random_lap50_prior.csv"]
+        },
+        {
+          "order": 8,
+          "display_name": "Anc2Vec SemLap",
+          "tag": "anc2vec_lap_prior",
+          "command": "python -B deepgoplus.py --fp16 --mask-roots --batch-size 64 --lr 3e-4 --epochs 12 --patience 4 --seed 1 --head anc2vec --head-mode laplacian --gamma ${SELECTED_GAMMA} --lap-lambda ${SELECTED_LAP_LAMBDA} --lap-topk 16 --bias-init prior --tag anc2vec_lap50_prior --train-part-file data/train_part.pkl --valid-data-file data/valid_data.pkl --test-data-file data/test_data.pkl --terms-file data/terms.pkl --model-file data/model_anc2vec_lap50_prior.h5 --out-file data/predictions_anc2vec_lap50_prior.pkl --valid-out-file data/valid_predictions_anc2vec_lap50_prior.pkl --logger-file data/training_anc2vec_lap50_prior.csv",
+          "resume_check_files": ["data/model_anc2vec_lap50_prior.h5", "data/predictions_anc2vec_lap50_prior.pkl", "data/valid_predictions_anc2vec_lap50_prior.pkl", "data/training_anc2vec_lap50_prior.csv"]
+        },
+        {
+          "order": 9,
+          "display_name": "Text SemLap",
+          "tag": "text_lap_prior",
+          "command": "python -B deepgoplus.py --fp16 --mask-roots --batch-size 64 --lr 3e-4 --epochs 12 --patience 4 --seed 1 --head text --head-mode laplacian --gamma ${SELECTED_GAMMA} --lap-lambda ${SELECTED_LAP_LAMBDA} --lap-topk 16 --bias-init prior --tag text_lap50_prior --train-part-file data/train_part.pkl --valid-data-file data/valid_data.pkl --test-data-file data/test_data.pkl --terms-file data/terms.pkl --model-file data/model_text_lap50_prior.h5 --out-file data/predictions_text_lap50_prior.pkl --valid-out-file data/valid_predictions_text_lap50_prior.pkl --logger-file data/training_text_lap50_prior.csv",
+          "resume_check_files": ["data/model_text_lap50_prior.h5", "data/predictions_text_lap50_prior.pkl", "data/valid_predictions_text_lap50_prior.pkl", "data/training_text_lap50_prior.csv"]
+        },
+        {
+          "order": 10,
+          "display_name": "Cooc SemLap",
+          "tag": "cooc_lap_prior",
+          "command": "python -B deepgoplus.py --fp16 --mask-roots --batch-size 64 --lr 3e-4 --epochs 12 --patience 4 --seed 1 --head cooc --head-mode laplacian --gamma ${SELECTED_GAMMA} --lap-lambda ${SELECTED_LAP_LAMBDA} --lap-topk 16 --bias-init prior --tag cooc_lap50_prior --train-part-file data/train_part.pkl --valid-data-file data/valid_data.pkl --test-data-file data/test_data.pkl --terms-file data/terms.pkl --model-file data/model_cooc_lap50_prior.h5 --out-file data/predictions_cooc_lap50_prior.pkl --valid-out-file data/valid_predictions_cooc_lap50_prior.pkl --logger-file data/training_cooc_lap50_prior.csv",
+          "resume_check_files": ["data/model_cooc_lap50_prior.h5", "data/predictions_cooc_lap50_prior.pkl", "data/valid_predictions_cooc_lap50_prior.pkl", "data/training_cooc_lap50_prior.csv"]
+        },
+        {
+          "order": 11,
+          "display_name": "Shuffled Anc2Vec SemLap",
+          "tag": "anc2vec_shuffled_lap50_prior",
+          "command": "python -B deepgoplus.py --fp16 --mask-roots --batch-size 64 --lr 3e-4 --epochs 12 --patience 4 --seed 1 --head anc2vec --label-emb-file data/label_emb_anc2vec_shuffled_seed0.npz --head-mode laplacian --gamma ${SELECTED_GAMMA} --lap-lambda ${SELECTED_LAP_LAMBDA} --lap-topk 16 --bias-init prior --tag anc2vec_shuffled_lap50_prior --train-part-file data/train_part.pkl --valid-data-file data/valid_data.pkl --test-data-file data/test_data.pkl --terms-file data/terms.pkl --model-file data/model_anc2vec_shuffled_lap50_prior.h5 --out-file data/predictions_anc2vec_shuffled_lap50_prior.pkl --valid-out-file data/valid_predictions_anc2vec_shuffled_lap50_prior.pkl --logger-file data/training_anc2vec_shuffled_lap50_prior.csv",
+          "resume_check_files": ["data/model_anc2vec_shuffled_lap50_prior.h5", "data/predictions_anc2vec_shuffled_lap50_prior.pkl", "data/valid_predictions_anc2vec_shuffled_lap50_prior.pkl", "data/training_anc2vec_shuffled_lap50_prior.csv"]
+        }
+      ]
+    },
+    {
+      "step_id": "step_3_cleanroom_alpha_tuning_and_evaluation",
+      "required": true,
+      "description": "Tune hybrid alpha_o strictly on valid_diamond.res + train_part.pkl (2,000-protein seed-0 validation subset), evaluate all 11 CNN-only & Hybrid models plus DIAMOND-Only against 90%-train train_part.dmnd (test_diamond.res), compute root-excluded & True-Path class-centric AUROC/AUPR, run B=2,000 paired bootstraps & frequency-bin breakdowns, and regenerate dynamic figures.",
+      "commands": [
+        "for o in mf bp cc; do python -B evaluate_deepgoplus.py -o $o -trdf data/train_part.pkl -tsdf data/test_data.pkl -tf data/terms.pkl -dsf data/test_diamond.res -mf metadata/alphas_diamond_only.json --out-dir results --out-txt results_cafa5/diamond_only_${o}.txt; done",
+        "for tag in dense dense_prior random_norm_prior anc2vec_norm_prior text_norm_prior cooc_norm_prior random_lap50_prior anc2vec_lap50_prior text_lap50_prior cooc_lap50_prior anc2vec_shuffled_lap50_prior; do FORCE=1 ALLOW_PARALLEL=1 bash eval_head.sh $tag; done",
+        "python -B collect_results.py --dir results_cafa5 --out-csv results_cafa5/comparison.csv",
+        "python -B eval_class_auc.py --go-file data/go.obo --terms-file data/terms.pkl --train-data-file data/train_part.pkl --out-csv results_cafa5/class_auc_comparison.csv",
+        "python -B eval_supplementary.py --go-file data/go.obo --ia-file data/cafa5_eval/IA_t0.tsv --terms-file data/terms.pkl --train-data-file data/train_part.pkl --test-diamond-file data/test_diamond.res --n-boot 2000 --out-dir results_cafa5/supplementary",
+        "python -B thesis_paper/generate_thesis_figures.py --comparison-csv results_cafa5/comparison.csv --class-auc-csv results_cafa5/class_auc_comparison.csv --train-stats-json data/clean_data_stats.json --out-dir thesis_paper/figures"
+      ]
+    }
+  ]
+}
