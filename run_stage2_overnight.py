@@ -2719,7 +2719,6 @@ print("__REMOTE_MODEL_CLEANUP_OK__")
             "results_cafa5",
             "results_cafa5/supplementary",
             "metadata",
-            "thesis_paper/figures",
             "logs",
         ]:
             (self.repo_root / d).mkdir(parents=True, exist_ok=True)
@@ -2748,6 +2747,31 @@ print("__REMOTE_MODEL_CLEANUP_OK__")
         step_rec["commands"] = cmd_records
 
         for idx, cmd_str in enumerate(step_cfg["commands"], start=1):
+            if "thesis_paper/generate_thesis_figures.py" in cmd_str:
+                fig_script = self.repo_root / "thesis_paper" / "generate_thesis_figures.py"
+                if not fig_script.is_file():
+                    self.log.info(
+                        "[Step 3 Local CPU | %d/%d] SKIPPED: retired thesis_paper/ absent",
+                        idx,
+                        len(step_cfg["commands"]),
+                    )
+                    with open(step3_log, "a", encoding="utf-8") as lfp:
+                        lfp.write(
+                            f"\n=== [{utc_now_iso()}] STEP 3 ({idx}/{len(step_cfg['commands'])}): SKIPPED: retired thesis_paper/ absent ===\n"
+                        )
+                        lfp.flush()
+                    cmd_records.append(
+                        {
+                            "index": idx,
+                            "command": cmd_str,
+                            "status": "SKIPPED_THESIS_PAPER_ABSENT",
+                            "exit_code": 0,
+                            "wall_time_sec": 0.0,
+                        }
+                    )
+                    self.save_progress()
+                    continue
+                (self.repo_root / "thesis_paper" / "figures").mkdir(parents=True, exist_ok=True)
             t0 = time.time()
             self.log.info("[Step 3 Local CPU | %d/%d] %s", idx, len(step_cfg["commands"]), cmd_str)
             with open(step3_log, "a", encoding="utf-8") as lfp:
@@ -3011,7 +3035,6 @@ print("__REMOTE_MODEL_CLEANUP_OK__")
                 "results_cafa5",
                 "results_cafa5/supplementary",
                 "metadata",
-                "thesis_paper/figures",
                 "logs",
             ]:
                 (self.repo_root / d).mkdir(parents=True, exist_ok=True)

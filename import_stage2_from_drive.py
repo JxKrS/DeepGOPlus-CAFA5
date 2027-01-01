@@ -1297,7 +1297,6 @@ class Stage2DriveImporter:
             "results_cafa5",
             "results_cafa5/supplementary",
             "metadata",
-            "thesis_paper/figures",
             "logs",
         ]:
             (self.repo_root / d).mkdir(parents=True, exist_ok=True)
@@ -1425,6 +1424,34 @@ class Stage2DriveImporter:
                     }
                 )
             else:
+                if "thesis_paper/generate_thesis_figures.py" in cmd_str:
+                    fig_script = self.repo_root / "thesis_paper" / "generate_thesis_figures.py"
+                    if not fig_script.is_file():
+                        print(
+                            f"[Step 3 Local CPU | {idx}/{total_cmds}] SKIPPED: retired thesis_paper/ absent",
+                            flush=True,
+                        )
+                        with open(step3_log, "a", encoding="utf-8") as lfp:
+                            lfp.write(
+                                f"\n=== [{utc_now_iso()}] STEP 3 ({idx}/{total_cmds}): SKIPPED: retired thesis_paper/ absent ===\n"
+                            )
+                            lfp.flush()
+                        cmd_records.append(
+                            {
+                                "index": idx,
+                                "command": cmd_str,
+                                "status": "SKIPPED_THESIS_PAPER_ABSENT",
+                                "exit_code": 0,
+                                "wall_time_sec": 0.0,
+                            }
+                        )
+                        summary["updated_at_utc"] = utc_now_iso()
+                        summary["key_artifact_sha256"] = self._collect_key_checksums()
+                        atomic_write_json(self.summary_json_path, summary)
+                        continue
+                    (self.repo_root / "thesis_paper" / "figures").mkdir(
+                        parents=True, exist_ok=True
+                    )
                 print(
                     f"[Step 3 Local CPU | {idx}/{total_cmds}] {cmd_str}",
                     flush=True,

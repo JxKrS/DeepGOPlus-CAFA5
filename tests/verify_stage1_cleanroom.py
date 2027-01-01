@@ -686,8 +686,15 @@ def check_6_training_and_eval_smoke(tr_tiny: pd.DataFrame, va_tiny: pd.DataFrame
 
 
 def check_7_figures_and_docx_build(comp_csv: Path, auc_csv: Path, results: dict):
-    log("Suite 7/7: Verifying Dynamic Figure Generation & `.docx` Build Script Fixes...")
     fig_script = Path("thesis_paper/generate_thesis_figures.py")
+    if not Path("thesis_paper").exists() or not fig_script.is_file():
+        log("Suite 7/7: SKIPPED: retired thesis_paper/ absent (Suites 1-6 verified clean).")
+        results["suite7_figures_and_docx"] = {
+            "status": "SKIPPED_THESIS_PAPER_ABSENT",
+            "reason": "retired thesis_paper/ quarantined for clean-room v2 public release",
+        }
+        return
+    log("Suite 7/7: Verifying Dynamic Figure Generation & `.docx` Build Script Fixes...")
     src_fig = fig_script.read_text(encoding="utf-8")
     tree = ast.parse(src_fig, filename=str(fig_script))
 

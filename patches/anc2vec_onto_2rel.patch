@@ -1,0 +1,164 @@
+diff --git a/anc2vec/train/onto.py b/anc2vec/train/onto.py
+index 579f453..0e847e0 100755
+--- a/anc2vec/train/onto.py
++++ b/anc2vec/train/onto.py
+@@ -1,14 +1,14 @@
+ #!/usr/bin/env python3
+-import sys
+-import gzip
+-# for testing!
+-# from goatools.obo_parser import GODag
+-# from goatools.godag.go_tasks import get_go2parents
++"""Anc2Vec ontology parser remediated to strict 2-relation (`is_a` + `part_of`) closure by default.
+ 
++Clean-room remediation (MED-01):
++  * Default `include_regulates=False` traverses strictly `is_a` and `part_of` ONLY (zero regulatory
++    or temporal/spatial edges), aligning Anc2Vec structural representation learning with GO Consortium
++    True-Path rules and official CAFA5 propagation.
++"""
+ from collections import deque, Counter
+ import math
+ 
+-# root terms
+ BIOLOGICAL_PROCESS = 'GO:0008150'
+ MOLECULAR_FUNCTION = 'GO:0003674'
+ CELLULAR_COMPONENT = 'GO:0005575'
+@@ -31,18 +31,18 @@ namespace2go = {
+     'biological_process': BIOLOGICAL_PROCESS
+ }
+ 
++
+ class Ontology(object):
+-    def __init__(self, filename='data/go.obo', with_rels=False, remove_obs=True, include_alt_ids=True):
+-        """
+-        if with_rels=False only consider is_a as relationship
+-        """
++    def __init__(self, filename='data/go.obo', with_rels=True, remove_obs=True,
++                 include_alt_ids=True, include_regulates=False):
+         self.fname = filename
+         self.remove_obs = remove_obs
+         self.include_alt_ids = include_alt_ids
++        self.include_regulates = bool(include_regulates)
+         self.leaves = []
+-        self.ont = self.load_data(filename, with_rels)
++        self.ont = self.load_data(filename, with_rels, self.include_regulates)
+ 
+-    def load_data(self, filename, with_rels):
++    def load_data(self, filename, with_rels, include_regulates=False):
+         ont = dict()
+         obj = None
+         with open(filename, 'r') as f:
+@@ -78,9 +78,6 @@ class Ontology(object):
+                         obj['id'] = l[1]
+                     elif l[0] == 'alt_id':
+                         obj['alt_ids'].add(l[1])
+-                        #breakpoint()
+-                       # avoid storing the main id as alternative id
+-                        # obj['alt_ids'] -= set([obj['id']])
+                     elif l[0] == 'namespace':
+                         obj['namespace'] = l[1]
+                     elif l[0] == 'is_a':
+@@ -89,62 +86,60 @@ class Ontology(object):
+                         it = l[1].split()
+                         rel_type = it[0]
+                         term_in_rel = it[1]
+-                        obj[rel_type].append(term_in_rel)
+-                        #breakpoint()
+-                        # add all types of relationships
+-                        #obj['is_a'].append(it[1])
++                        if rel_type == 'part_of':
++                            obj['part_of'].append(term_in_rel)
++                        elif include_regulates and rel_type in (
++                            'regulates', 'negatively_regulates', 'positively_regulates'
++                        ):
++                            obj[rel_type].append(term_in_rel)
+                     elif l[0] == 'name':
+                         obj['name'] = l[1]
+                     elif l[0] == 'is_obsolete' and l[1] == 'true':
+                         obj['is_obsolete'] = True
+             if obj is not None:
+                 ont[obj['id']] = obj
+-        #
++
+         for term_id in list(ont.keys()):
+-            if self.include_alt_ids:
+-                for t_id in ont[term_id]['alt_ids']: # add alt_ids as ontology terms
+-                    ont[t_id] = ont[term_id]
+             if self.remove_obs and ont[term_id]['is_obsolete']:
+                 del ont[term_id]
+-        #
+-        # REMOVE PART OF ONTOLOGY
+-        # for term_id in list(ont.keys()):
+-        #     if ont[term_id]['namespace'] != 'cellular_component':
+-        #         del ont[term_id]
+-        #
++                continue
++            if self.include_alt_ids:
++                for t_id in ont[term_id]['alt_ids']:
++                    ont[t_id] = ont[term_id]
++
+         for term_id, val in ont.items():
+             if 'children' not in val:
+                 val['children'] = set()
+-            for p_id in val['is_a']:
++            parent_ids = list(val['is_a']) + list(val['part_of'])
++            if include_regulates:
++                parent_ids += (list(val['regulates']) +
++                               list(val['negatively_regulates']) +
++                               list(val['positively_regulates']))
++            for p_id in parent_ids:
+                 if p_id in ont:
+                     if 'children' not in ont[p_id]:
+                         ont[p_id]['children'] = set()
+                     ont[p_id]['children'].add(term_id)
+-        # generate leaves
++
+         for term_id, val in ont.items():
+-            if len(val['children']) == 0: # no children
+-                root_id = FUNC_DICT[val['namespace']]
+-                #self.leaves[root_id].add(term_id)
++            if len(val['children']) == 0:
+                 self.leaves.append(term_id)
+         return ont
+ 
+     def get_ancestors(self, term_id):
+         if term_id not in self.ont:
+             return set()
+-#                  set(self.ont[term_id]['has_part'])
+-        parents = set(self.ont[term_id]['is_a']) | \
+-                  set(self.ont[term_id]['part_of']) | \
+-                  set(self.ont[term_id]['regulates']) | \
+-                  set(self.ont[term_id]['negatively_regulates']) | \
+-                  set(self.ont[term_id]['positively_regulates']) | \
+-                  set(self.ont[term_id]['occurs_in']) | \
+-                  set(self.ont[term_id]['ends_during']) | \
+-                  set(self.ont[term_id]['happens_during'])
++        parents = set(self.ont[term_id]['is_a']) | set(self.ont[term_id]['part_of'])
++        if self.include_regulates:
++            parents |= (set(self.ont[term_id]['regulates']) |
++                        set(self.ont[term_id]['negatively_regulates']) |
++                        set(self.ont[term_id]['positively_regulates']))
++        parents = {p for p in parents if p in self.ont}
+         if len(parents) < 1:
+             return [[term_id]]
+         branches = []
+         for parent_id in parents:
+-            branches += [ b + [term_id] for b in self.get_ancestors(parent_id) ]
++            branches += [b + [term_id] for b in self.get_ancestors(parent_id)]
+         return branches
+ 
+     def get_namespace_terms(self, namespace):
+@@ -155,5 +150,11 @@ class Ontology(object):
+         return terms
+ 
+     def get_blanket(self, term_id):
+-        return set(self.ont[term_id]['is_a']) | self.ont[term_id]['children'] | set(self.ont[term_id]['part_of']) | set(self.ont[term_id]['has_part']) | set(self.ont[term_id]['regulates']) | set(self.ont[term_id]['negatively_regulates']) | set(self.ont[term_id]['positively_regulates']) | set(self.ont[term_id]['occurs_in']) | set(self.ont[term_id]['ends_during']) | set(self.ont[term_id]['happens_during'])
+-#
++        out = (set(self.ont[term_id]['is_a']) |
++               self.ont[term_id]['children'] |
++               set(self.ont[term_id]['part_of']))
++        if self.include_regulates:
++            out |= (set(self.ont[term_id]['regulates']) |
++                    set(self.ont[term_id]['negatively_regulates']) |
++                    set(self.ont[term_id]['positively_regulates']))
++        return out

@@ -1,0 +1,25 @@
+# Clean-room v2 verified Python runtime lockfile for DeepGOPlus-CAFA5
+#
+# Local Conda / Bioconda prerequisites (installed via `conda env create -f environment.yml`):
+#   python==3.10.22
+#   diamond==2.1.11   (bioconda; required for sequence alignment & validation/test DIAMOND scoring)
+#
+# Google Colab NVIDIA L4 (23034 MiB, driver 580.82.07) Stage 2 training runtime provenance:
+#   Python 3.13.18 | TensorFlow 2.22.0 | tf_keras 2.22.0 (TF_USE_LEGACY_KERAS=1)
+#   NumPy 2.4.6 | Pandas 2.2.3 | SciPy 1.16.3 | scikit-learn 1.6.1 | h5py 3.14.0 | Click 8.5.1
+#
+# Note: Optional multi-GB CUDA wheel packages (`nvidia-*-cu12`) are intentionally excluded below
+# so local CPU evaluation, data verification, and table reproduction install cleanly cross-machine.
+
+tensorflow==2.15.1
+keras==2.15.0
+numpy==1.23.5
+pandas==1.5.3
+scipy==1.15.3
+scikit-learn==1.7.2
+joblib==1.6.0
+h5py==3.16.0
+matplotlib==3.10.9
+click==8.5.0
+protobuf==4.25.9
+ml-dtypes==0.3.2

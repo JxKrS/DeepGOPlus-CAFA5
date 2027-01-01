@@ -1,0 +1,11 @@
+name: deepgoplus-cafa5
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - python=3.10.22
+  - diamond=2.1.11
+  - pip
+  - pip:
+      - -r requirements_lock.txt

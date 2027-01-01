@@ -6,6 +6,7 @@ pilot/
 overnight/
 backup_before_*/
 results/
+logs/
 
 # Data directory (heavy binaries/tables ignored; small clean summary JSON allowed)
 data/*
@@ -15,7 +16,7 @@ data/**/*.tsv
 data/cafa5_eval/*.tsv
 data/cafa5_eval/*.obo
 
-# Binary model checkpoints, embeddings, arrays & serialized objects
+# Binary model checkpoints, embeddings, arrays, archives & serialized objects
 *.h5
 *.keras
 *.pkl
@@ -27,6 +28,8 @@ data/cafa5_eval/*.obo
 *.res
 *.obo
 *.docx
+*.tar.gz
+*.zip
 tier3_controls/*.npz
 tier3_controls/*.h5
 tier3_controls/*.pkl
